@@ -144,9 +144,9 @@ end
 function serialize_embedding(E, F, A; name::String, outdir="data")
     mkpath(outdir)
 
-    _cdf_embedding = "adv_emb_" * name * ".dat"
-    _cdf_formulae = "adv_form_" * name * ".dat"
-    _cdf_matrix = "adv_matrix_" * name * ".dat"
+    _cdf_embedding = "adv_emb_" * name * ".jls"
+    _cdf_formulae = "adv_form_" * name * ".jls"
+    _cdf_matrix = "adv_matrix_" * name * ".jls"
 
     serialize(joinpath(outdir, _cdf_embedding), E)
     serialize(joinpath(outdir, _cdf_formulae), F)
