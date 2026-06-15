@@ -9,7 +9,7 @@ using SoleLogics
 using SoleReasoners
 
 # Usage: 
-# julia --project=. optimized_embedding.jl --modaldepth 10 --height 20 --size 1000 --similarity 0.99 --logic K --rng 1604
+# julia --project=. src/make_transformation_base.jl --modaldepth 10 --height 20 --size 1000 --similarity 0.99 --maxiters 1000 --logic K --rng 1604
 
 function parse_commandline()
     s = ArgParseSettings(; description="Generate a transformation base")
@@ -279,11 +279,12 @@ end
 alphabet = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
 
 parse_arguments = parse_commandline()
-N = parsed_args["N"] # worlds in each kripke model
-D = parsed_args["D"] # max modal depth
-H = parsed_args["H"] # max height
-n = parsed_args["n"] # max dimension of embeddings
-σ = parsed_args["s"] # similarity threshold
+N = parsed_args["worlds"]       # worlds in each kripke model
+D = parsed_args["modaldepth"]   # max modal depth
+H = parsed_args["height"]       # max height
+n = parsed_args["size"]         # max dimension of embeddings
+σ = parsed_args["similarity"]   # similarity threshold
+MAX_ITERATIONS = parsed_args["maxiters"]
 
 # the provided seed is forced with Random.seed!;
 # we also keep a reference to the GLOBAL_RNG for ensuring that a deterministic
@@ -292,9 +293,11 @@ rng_int = parsed_args["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
 
-MAX_ITERATIONS = 1000
+# each model is evaluated starting from here
 ROOT_WORLD = SoleLogics.World(1)
-save_at_n = collect(10:10:n)
+
+# checkpoint granularity
+save_at_n = collect(100:100:n)
 
 E, F, A = create_adversarial_embedding(
     N,
