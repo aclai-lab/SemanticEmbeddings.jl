@@ -28,5 +28,5 @@ LocalPreferences.toml
 JuliaLocalPreferences.toml
 
 # data should be provided once for all at the end of the study
-data/*.jls
-logs/*.log
+data/**/*.jls
+logs/**/*.log
