@@ -16,7 +16,7 @@ for sigma in "${SIMILARITIES[@]}"; do
     echo "Transformation base for similarity threshold sigma=$sigma"
 
     # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log 
-    logfile="logs/transformation_base_s_$(sigma).log"
+    logfile="logs/transformation_base_s_${sigma}.log"
 
     julia --project=. src/make_transformation_base.jl \
         --worlds 30 \
