@@ -15,6 +15,8 @@ You can exit the REPL by executing `exit()`.
 
 `src` contains all the scripts needed to reproduce our results.
 
+`drivers` contains the logic for automating the execution of multiple scripts.
+
 `data` contains intermediate results and checkpoints, and can be ignored.
 
 `results` contains all the final products produced by a script.
