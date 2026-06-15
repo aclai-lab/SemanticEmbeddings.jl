@@ -141,6 +141,8 @@ end
 
 # the caller can do something like 
 # serialize_embedding(E, F, A; name="n_$(n)_s_$(round(Int,σ*100))")
+# but, maybe, round is not suitable because 0.999 becomes 100
+# it is better to just manipulate σ as Int(round(σ*1000))
 function serialize_embedding(E, F, A; name::String, outdir="data")
     mkpath(outdir)
 
@@ -148,8 +150,13 @@ function serialize_embedding(E, F, A; name::String, outdir="data")
     _cdf_formulae = "adv_form_" * name * ".jls"
     _cdf_matrix = "adv_matrix_" * name * ".jls"
 
+    println("Serializing: $(_cdf_embedding)")
     serialize(joinpath(outdir, _cdf_embedding), E)
+
+    println("Serializing: $(_cdf_formulae)")
     serialize(joinpath(outdir, _cdf_formulae), F)
+
+    println("Serializing: $(_cdf_matrix)")
     serialize(joinpath(outdir, _cdf_matrix), A)
 end
 
@@ -263,7 +270,7 @@ function create_adversarial_embedding(
                 E,
                 F,
                 A;
-                name="n_$(k)_s_$(round(Int,σ*100))",
+                name="n_$(k)_s_$(Int(σ*1000))",
                 outdir="data",
             )
         end
