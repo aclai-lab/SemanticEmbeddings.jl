@@ -1,0 +1,311 @@
+using ArgParse
+using StatsBase
+using Graphs
+using Random
+
+using Serialization
+
+using SoleLogics
+using SoleReasoners
+
+# Usage: 
+# julia --project=. optimized_embedding.jl --modaldepth 10 --height 20 --size 1000 --similarity 0.99 --logic K --rng 1604
+
+function parse_commandline()
+    s = ArgParseSettings(; description="Generate a transformation base")
+
+    ArgParse.@add_arg_table s begin
+        "--worlds", "-N"
+        help = "Maximum number of worlds in each Kripke model"
+        arg_type = Int
+        default = 30
+        "--modaldepth", "-D"
+        help = "Maximum modal depth of each formula"
+        arg_type = Int
+        default = 10
+        "--height", "-H"
+        help = "Maximum height of each formula"
+        arg_type = Int
+        default = 20
+        "--size", "-n"
+        help = "Dimension of the transformation base"
+        arg_type = Int
+        default = 1000
+        "--similarity", "-s"
+        help = "Similarity threshold"
+        arg_type = Float64
+        default = 0.99
+        "--maxiters", "-m"
+        help = "Maximum number of iterations for generating a model/formula"
+        arg_type = Int, default = 1000
+        "--logic", "-l"
+        help = "Sistema logico"
+        arg_type = String
+        default = "K"
+        "--rng", "-r"
+        help = "RNG Seed"
+        arg_type = Int
+        default = 1604
+    end
+
+    return parse_args(s)
+end
+
+"""
+Cosine similarity, but considering that we are dealing with bitstrings.
+"""
+function similarity(a::Vector{Bool}, b::Vector{Bool})
+    numerator = count(a .& b)
+    # https://en.wikipedia.org/wiki/Cosine_similarity
+    denominator = sqrt(count(a)) * sqrt(count(b))
+
+    return numerator / denominator
+end
+
+"""
+Subroutine of [`redundant`](@ref).
+
+Consider all the ordered pair of rows in `A` and return a index corresponding
+to the first row that is similar to some other row; return nothing otherwise.
+"""
+function _redundant_rows(A::Matrix{Bool}, σ::Float64, k::Int)
+    for i in 1:(k - 1)
+        current_row = A[i, :]
+        for j in (i + 1):k
+            target_row = A[j, :]
+            if similarity(current_row, target_row) >= σ
+                return j
+            end
+        end
+    end
+
+    return nothing
+end
+
+"""
+Subroutine of [`redundant`](@ref).
+
+Consider all the ordered pair of columns in `A` and return a index 
+corresponding to the first row that is similar to some other row; 
+return nothing otherwise.
+"""
+function _redundant_cols(A::Matrix{Bool}, σ::Float64, k::Int)
+    for i in 1:(k - 1)
+        current_col = A[:, i]
+        for j in (i + 1):k
+            target_col = A[:, j]
+            if similarity(current_col, target_col) >= σ
+                return j
+            end
+        end
+    end
+
+    return nothing
+end
+
+"""
+Check whether the `k`-th row (or column) of the boolean matrix `A` contains 
+a similar row (or column).
+
+Two boolean vectors are similar if their [`similaity`](@ref) is higher than `σ`.
+
+Return two integer, the first one referring to rows and the second one referring 
+to columns; each integer is the index triggering the high similarity, 
+or `nothing` if no similar vectors are found.
+"""
+function redundant(A::Matrix{Bool}, σ::Float64, k::Int)
+    return _redundant_rows(A, σ, k), _redundant_cols(A, σ, k)
+end
+
+"""
+Fill the `k`-th row and column of `A` with the results of model checking the 
+`k`-th formula to all the models and the `k`-th model to all the formulae.
+"""
+function eval!(
+    A::Matrix{Bool},
+    E::Vector{SoleLogics.KripkeStructure},
+    F::Vector{SoleLogics.Formula},
+    k;
+    ROOT_WORLD=SoleLogics.World(1),
+)
+    A[k, 1:(k - 1)] = map(model -> check(F[k], model, ROOT_WORLD), E[1:(k - 1)])
+    # new model for all the old formulae
+    A[1:(k - 1), k] = map(
+        formula -> check(formula, E[k], ROOT_WORLD), F[1:(k - 1)]
+    )
+    # the new intersection value
+    A[k, k] = check(F[k], E[k], ROOT_WORLD)
+end
+
+# the caller can do something like 
+# serialize_embedding(E, F, A; name="n_$(n)_s_$(round(Int,σ*100))")
+function serialize_embedding(E, F, A; name::String, outdir="checkpoints")
+    mkpath(outdir)
+
+    _cdf_embedding = "adv_emb_" * name * ".bin"
+    _cdf_formulae = "adv_form_" * name * ".bin"
+    _cdf_matrix = "adv_matrix_" * name * ".bin"
+
+    serialize(joinpath(outdir, _cdf_embedding), E)
+    serialize(joinpath(outdir, _cdf_formulae), F)
+    serialize(joinpath(outdir, _cdf_matrix), A)
+end
+
+"""
+Create an embedding matrix as specified in the article ..., algorithm ...
+"""
+function create_adversarial_embedding(
+    N::Int, # max number of worlds in a model
+    D::Int, # maximal modal depth
+    H::Int, # maximal height 
+    AP::Vector{<:Atom}, # propositional alphabet
+    n::Int, # embedding cardinality
+    MAX_ITERATIONS::Int, # maximum number of iterations
+    σ::Float64; # similarity threshold
+    rng::AbstractRNG,
+    connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
+    ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
+    rich_return::Bool=false, # instead of returning E, return E, A, F
+    save_at_n::Vector{Int}=collect(10:10:200),
+)
+    # first part of pseudocode in AAAI2026
+    A = zeros(Bool, n, n)
+    E = Vector{SoleLogics.KripkeStructure}(undef, n)
+    F = Vector{SoleLogics.Formula}(undef, n)
+
+    # boundaries for producing edges
+    _nedges_min = N - 1
+    _nedges_max = N * (N - 1)
+
+    # utility for putting a letter or a truth value in formulae leaves;
+    # aot stands for "atom or truth"
+    aot = vcat(AP, [⊤, ⊥])
+    aotpicker =
+        (rng) -> StatsBase.sample(rng, aot, StatsBase.uweights(length(aot)))
+
+    # AddModel and AddFormula of pseudocode
+    # note: the "add" is misleading here, since we are not adding but returning
+    add_model = () -> begin
+        _nedges = rand(rng, _nedges_min:_nedges_max)
+        randmodel(rng, N, _nedges, AP, [⊤, ⊥])
+    end
+    add_formula =
+        () -> randformula(
+            rng,
+            H,
+            AP,
+            connectives;
+            maxmodaldepth=D,
+            mode=:maxheight,
+            basecase=aotpicker,
+        )
+
+    k = 1
+    E[k] = add_model()
+    F[k] = add_formula()
+    A[k, k] = check(F[k], E[k], ROOT_WORLD) # just a check on a 1x1 matrix
+
+    while k < n
+        println("Cycle for k=$(k+1)")
+
+        iterations = 0 # necessary later for blocking unlucky generations
+
+        # after this assignemnt E[1:(k-1)] are the old models (same for F)
+        k += 1
+        E[k] = add_model()
+        F[k] = add_formula()
+
+        # A = Eval(E, F, k)
+        eval!(A, E, F, k; ROOT_WORLD=ROOT_WORLD)
+
+        # IsRedundant(A, σ, k)
+        redundant_model_idx, redundant_formula_idx = redundant(A, σ, k)
+
+        # repeat if the new model or the new formula is redundant;
+        # instead, if both the redundant indexes are nothing, everything is ok
+        while !(
+            isnothing(redundant_model_idx) && isnothing(redundant_formula_idx)
+        )
+
+            # distinguish the two cases; note that they are not exclusive
+            if !isnothing(redundant_formula_idx)
+                F[redundant_formula_idx] = add_formula()
+                A[redundant_formula_idx, 1:k] = map(
+                    model -> check(F[redundant_formula_idx], model, ROOT_WORLD),
+                    E[1:k],
+                )
+            end
+
+            if !isnothing(redundant_model_idx)
+                E[redundant_model_idx] = add_model()
+                A[1:k, redundant_model_idx] = map(
+                    formula ->
+                        check(formula, E[redundant_model_idx], ROOT_WORLD),
+                    F[1:k],
+                )
+            end
+
+            redundant_model_idx, redundant_formula_idx = redundant(A, σ, k)
+
+            iterations += 1
+            if iterations == MAX_ITERATIONS
+                println("Early stopping!")
+                break
+            end
+        end
+
+        # serialize a checkpoint if necessary
+        if k in save_at_n
+            println("Serializing...")
+            serialize_embedding(
+                E,
+                F,
+                A;
+                name="n_$(k)_s_$(round(Int,σ*100))",
+                outdir="checkpoints",
+            )
+        end
+    end
+
+    if rich_return
+        return E, F, A
+    else
+        return E
+    end
+end
+
+# Driver code
+
+alphabet = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
+
+parse_arguments = parse_commandline()
+N = parsed_args["N"] # worlds in each kripke model
+D = parsed_args["D"] # max modal depth
+H = parsed_args["H"] # max height
+n = parsed_args["n"] # max dimension of embeddings
+σ = parsed_args["s"] # similarity threshold
+
+# the provided seed is forced with Random.seed!;
+# we also keep a reference to the GLOBAL_RNG for ensuring that a deterministic
+# behavior occur also where we have no control
+rng_int = parsed_args["rng"]
+Random.seed!(rng_int)
+rng = Random.GLOBAL_RNG
+
+MAX_ITERATIONS = 1000
+ROOT_WORLD = SoleLogics.World(1)
+save_at_n = collect(10:10:n)
+
+E, F, A = create_adversarial_embedding(
+    N,
+    D,
+    H,
+    alphabet,
+    n,
+    MAX_ITERATIONS,
+    σ;
+    rng=rng,
+    ROOT_WORLD=ROOT_WORLD,
+    rich_return=true,
+    save_at_n=save_at_n,
+)
