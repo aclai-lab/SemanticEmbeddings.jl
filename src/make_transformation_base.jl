@@ -140,24 +140,28 @@ function eval!(
 end
 
 # the caller can do something like 
-# serialize_embedding(E, F, A; name="n_$(n)_s_$(round(Int,σ*100))")
+# serialize_embedding(...; name="n_$(n)_s_$(round(Int,σ*100))")
 # but, maybe, round is not suitable because 0.999 becomes 100
 # it is better to just manipulate σ as Int(round(σ*1000))
-function serialize_embedding(E, F, A; name::String, outdir="data")
+function serialize_embedding(E, F, A, iterations; name::String, outdir="data")
     mkpath(outdir)
 
-    _cdf_embedding = "adv_emb_" * name * ".jls"
-    _cdf_formulae = "adv_form_" * name * ".jls"
-    _cdf_matrix = "adv_matrix_" * name * ".jls"
+    _fname_embedding = "adv_emb_" * name * ".jls"
+    _fname_formulae = "adv_form_" * name * ".jls"
+    _fname_matrix = "adv_matrix_" * name * ".jls"
+    _fname_iterations = "adv_iterations_" * name * ".jls"
 
-    println("Serializing: $(_cdf_embedding)")
-    serialize(joinpath(outdir, _cdf_embedding), E)
+    println("Serializing: $(_fname_embedding)")
+    serialize(joinpath(outdir, _fname_embedding), E)
 
-    println("Serializing: $(_cdf_formulae)")
-    serialize(joinpath(outdir, _cdf_formulae), F)
+    println("Serializing: $(_fname_formulae)")
+    serialize(joinpath(outdir, _fname_formulae), F)
 
-    println("Serializing: $(_cdf_matrix)")
-    serialize(joinpath(outdir, _cdf_matrix), A)
+    println("Serializing: $(_fname_matrix)")
+    serialize(joinpath(outdir, _fname_matrix), A)
+
+    println("Serializing: $(_fname_iterations)")
+    serialize(joinpath(outdir, _fname_iterations), iterations)
 end
 
 """
@@ -180,10 +184,12 @@ function create_adversarial_embedding(
     rng::AbstractRNG,
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
-    rich_return::Bool=false, # instead of returning E, return E, A, F
+    rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
     save_at_n::Vector{Int}=collect(10:10:200),
 )
-    nsteps_to_generation = 0
+    # iterations for each model/formula generation;
+    # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
+    iterations_at_k = zeros(Int, n)
 
     # first part of pseudocode in AAAI2026
     A = zeros(Bool, n, n)
@@ -222,10 +228,14 @@ function create_adversarial_embedding(
     F[k] = add_formula()
     A[k, k] = check(F[k], E[k], ROOT_WORLD) # just a check on a 1x1 matrix
 
+    # main cycle
     while k < n
         println("Cycle for k=$(k+1)")
 
-        iterations = 0 # necessary later for blocking unlucky generations
+        # at this point of the computation, the k-th position of this collection
+        # is already 0, but this is a friendly reminder of what is happening:
+        # this collection serves the purpose to stop unlucky runs
+        iterations_at_k[k] = 0 
 
         # after this assignemnt E[1:(k-1)] are the old models (same for F)
         k += 1
@@ -264,8 +274,8 @@ function create_adversarial_embedding(
 
             redundant_model_idx, redundant_formula_idx = redundant(A, σ, k)
 
-            iterations += 1
-            if iterations == MAX_ITERATIONS
+            iterations_at_k[k] += 1
+            if iterations_at_k[k] == MAX_ITERATIONS
                 println("Early stopping!")
                 break
             end
@@ -277,7 +287,8 @@ function create_adversarial_embedding(
             serialize_embedding(
                 E,
                 F,
-                A;
+                A,
+                iterations_at_k;
                 name="n_$(k)_s_$(Int(σ*1000))",
                 outdir="data",
             )
@@ -285,7 +296,7 @@ function create_adversarial_embedding(
     end
 
     if rich_return
-        return E, F, A
+        return E, F, A, iterations_at_k
     else
         return E
     end
@@ -313,10 +324,7 @@ rng = Random.GLOBAL_RNG
 # each model is evaluated starting from here
 ROOT_WORLD = SoleLogics.World(1)
 
-# checkpoint granularity
-save_at_n = collect(100:100:n)
-
-E, F, A = create_adversarial_embedding(
+E, F, A, iterations = create_adversarial_embedding(
     N,
     D,
     H,
@@ -327,5 +335,6 @@ E, F, A = create_adversarial_embedding(
     rng=rng,
     ROOT_WORLD=ROOT_WORLD,
     rich_return=true,
-    save_at_n=save_at_n,
+    # granularity of the checkpoint
+    save_at_n=collect(100:100:n),
 )
