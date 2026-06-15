@@ -162,6 +162,12 @@ end
 
 """
 Create an embedding matrix as specified in the article ..., algorithm ...
+
+If the kwarg `rich_return=false`, only return a list of generated models.
+Otherwise, return a list of generated models, a list of formulae, a matrix of 
+boolean values representing the satisfiability of each formulae against each 
+model and a list of integers representing the trials necessary to generate 
+each of the `k` models/formulae.
 """
 function create_adversarial_embedding(
     N::Int, # max number of worlds in a model
@@ -177,6 +183,8 @@ function create_adversarial_embedding(
     rich_return::Bool=false, # instead of returning E, return E, A, F
     save_at_n::Vector{Int}=collect(10:10:200),
 )
+    nsteps_to_generation = 0
+
     # first part of pseudocode in AAAI2026
     A = zeros(Bool, n, n)
     E = Vector{SoleLogics.KripkeStructure}(undef, n)
