@@ -9,12 +9,13 @@ using SoleLogics
 using SoleReasoners
 
 # Usage: 
-# julia --project=. src/make_transformation_base.jl --modaldepth 10 --height 20 --size 1000 --similarity 0.99 --maxiters 1000 --logic K --rng 1604
+# julia --project=. src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 1000 --similarity 0.99 --maxiters 1000 --logic K --rng 1604
 
+# see https://carlobaldassi.github.io/ArgParse.jl/latest/
 function parse_commandline()
-    s = ArgParseSettings(; description="Generate a transformation base")
+    settings = ArgParseSettings(; description="Generate a transformation base")
 
-    ArgParse.@add_arg_table s begin
+    ArgParse.@add_arg_table settings begin
         "--worlds", "-N"
         help = "Maximum number of worlds in each Kripke model"
         arg_type = Int
@@ -37,7 +38,8 @@ function parse_commandline()
         default = 0.99
         "--maxiters", "-m"
         help = "Maximum number of iterations for generating a model/formula"
-        arg_type = Int, default = 1000
+        arg_type = Int
+        default = 1000
         "--logic", "-l"
         help = "Sistema logico"
         arg_type = String
@@ -48,7 +50,7 @@ function parse_commandline()
         default = 1604
     end
 
-    return parse_args(s)
+    return parse_args(settings)
 end
 
 """
@@ -139,7 +141,7 @@ end
 
 # the caller can do something like 
 # serialize_embedding(E, F, A; name="n_$(n)_s_$(round(Int,σ*100))")
-function serialize_embedding(E, F, A; name::String, outdir="checkpoints")
+function serialize_embedding(E, F, A; name::String, outdir="data")
     mkpath(outdir)
 
     _cdf_embedding = "adv_emb_" * name * ".bin"
@@ -262,7 +264,7 @@ function create_adversarial_embedding(
                 F,
                 A;
                 name="n_$(k)_s_$(round(Int,σ*100))",
-                outdir="checkpoints",
+                outdir="data",
             )
         end
     end
@@ -278,18 +280,18 @@ end
 
 alphabet = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
 
-parse_arguments = parse_commandline()
-N = parsed_args["worlds"]       # worlds in each kripke model
-D = parsed_args["modaldepth"]   # max modal depth
-H = parsed_args["height"]       # max height
-n = parsed_args["size"]         # max dimension of embeddings
-σ = parsed_args["similarity"]   # similarity threshold
-MAX_ITERATIONS = parsed_args["maxiters"]
+settings = parse_commandline()
+N = settings["worlds"]       # worlds in each kripke model
+D = settings["modaldepth"]   # max modal depth
+H = settings["height"]       # max height
+n = settings["size"]         # max dimension of embeddings
+σ = settings["similarity"]   # similarity threshold
+MAX_ITERATIONS = settings["maxiters"]
 
 # the provided seed is forced with Random.seed!;
 # we also keep a reference to the GLOBAL_RNG for ensuring that a deterministic
 # behavior occur also where we have no control
-rng_int = parsed_args["rng"]
+rng_int = settings["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
 
