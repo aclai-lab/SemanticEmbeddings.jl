@@ -290,9 +290,12 @@ function create_adversarial_embedding(
                 A,
                 iterations_at_k;
                 name="n_$(k)_s_$(Int(σ*1000))",
-                outdir="data",
+                outdir=joinpath("data", "transformation_base")
             )
         end
+
+        # sometimes, the log output is not up to date! this should fix
+        flush(stdout)
     end
 
     if rich_return
