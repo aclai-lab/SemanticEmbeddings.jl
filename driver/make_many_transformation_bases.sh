@@ -12,11 +12,14 @@
 
 SIMILARITIES=(0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
 
+logfolder="logs/transformation_base"
+mkdir -p ${logfolder}
+
 for sigma in "${SIMILARITIES[@]}"; do
     echo "Transformation base for similarity threshold sigma=$sigma"
 
     # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log 
-    logfile="logs/transformation_base_s_${sigma}.log"
+    logfile="${logfolder}/transformation_base_s_${sigma}.log"
 
     julia --project=. src/make_transformation_base.jl \
         --worlds 30 \
@@ -24,7 +27,7 @@ for sigma in "${SIMILARITIES[@]}"; do
         --height 20 \
         --size 1000 \
         --similarity "${sigma}" \
-        --maxiters 1000\
-        --logic K\
+        --maxiters 1000 \
+        --logic K \
         --rng 1604 > "$logfile" 2>&1 &
 done
