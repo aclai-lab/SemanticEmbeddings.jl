@@ -12,8 +12,8 @@ using PGFPlotsX
 # backend for plotting with latex
 pgfplotsx()
 
-RESULTS_FOLDER = joinpath(@__DIR__, "results", "transformation_base")
-mkdir(RESULTS_FOLDER)
+RESULTS_FOLDER = joinpath(@__DIR__, "..", "results", "transformation_base")
+mkpath(RESULTS_FOLDER)
 
 function parse_commandline()
     settings = ArgParseSettings(;
@@ -139,6 +139,9 @@ p = plot(
         for i in 1:size(iterations_matrix, 1)
     ])
 )
+
+savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_cumsum.png"))
+savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_cumsum.tex"))
 
 # Cumulative sum but smoothed with mean sliding window of 20 samples
 p = plot(
