@@ -21,7 +21,7 @@ You can exit the REPL by executing `exit()`.
 
 `results` contains all the final products produced by a script.
 
-### How to reproduce our results
+### Reproducibility
 
 Each script can be manually executed by following the instructions provided 
 by the automatic helper:
