@@ -46,14 +46,3 @@ bash driver/make_many_transformatin_bases.sh
 julia --project=. src/plot_transformation_base_iterations.jl --sim_min 0.90 --sim_max 0.99 --sim_step 0.01 --size 1000`
 ```
 
-
-### Work in progress
-
-- each figure/table should be associated with the corresponding command 
-
-- e.g., "Create a transformation base with $\sigma \leq t$, $t \in \{0.99, 0.98, \ldots, 0.90\}$":
-```bash
-julia --project=. make_transformation_base.jl --modaldepth 10 --height 20 --size 1000 --logic K
-```
-
-- the name of each script should be self-contained.
