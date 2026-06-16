@@ -27,6 +27,10 @@ Manifest*.toml
 LocalPreferences.toml
 JuliaLocalPreferences.toml
 
-# data should be provided once for all at the end of the study
+# Data should be provided once for all at the end of the study
 data/**/*.jls
 logs/**/*.log
+
+# Local notes and todos
+NOTES.md
+
