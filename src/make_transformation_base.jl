@@ -285,7 +285,7 @@ function create_adversarial_embedding(
                 A,
                 iterations_at_k;
                 name="n_$(k)_s_$(Int(σ*1000))",
-                outdir=joinpath("data", "transformation_base")
+                outdir=joinpath("data", "transformation_base"),
             )
         end
 
