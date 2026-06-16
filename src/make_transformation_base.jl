@@ -232,11 +232,6 @@ function create_adversarial_embedding(
     while k < n
         println("Cycle for k=$(k+1)")
 
-        # at this point of the computation, the k-th position of this collection
-        # is already 0, but this is a friendly reminder of what is happening:
-        # this collection serves the purpose to stop unlucky runs
-        iterations_at_k[k] = 0 
-
         # after this assignemnt E[1:(k-1)] are the old models (same for F)
         k += 1
         E[k] = add_model()
