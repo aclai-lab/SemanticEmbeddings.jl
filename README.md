@@ -37,7 +37,7 @@ to orchestrate the spawn of many processes.
 ranging from $0.90$ to $0.99$: 
 
 ```bash
-bash driver/make_many_transformatin_bases.sh`
+bash driver/make_many_transformatin_bases.sh
 ```
 
 - Quantitative plots associated with the transformation base: 
