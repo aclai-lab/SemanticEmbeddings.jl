@@ -143,6 +143,11 @@ end
 
 """
 Battacharyya similarity between bitstrings.
+
+See [Wikipedia](https://en.wikipedia.org/wiki/Bhattacharyya_distance).
+
+TODO: this aims to be a similarity between distributions...
+@morris: I am not convinced about exploiting this measure.
 """
 function battacharyya_similarity(a::Vector{Bool}, b::Vector{Bool})
     throw(MethodError("Method not implemented yet"))
