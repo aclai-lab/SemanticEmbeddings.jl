@@ -83,7 +83,13 @@ end
 Hamming similarity between bitstrings.
 """
 function hamming_similarity(a::Vector{Bool}, b::Vector{Bool})
-    throw(MethodError("Method not implemented yet"))
+    distance = zero(Int64)
+
+    @inbounds @simd for i in eachindex(a, b)
+        distance += a[i] != b[i]
+    end
+
+    return 1 / (1 + distance)
 end
 
 """
