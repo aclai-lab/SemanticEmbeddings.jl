@@ -70,6 +70,7 @@ to the first row that is similar to some other row; return nothing otherwise.
 function _redundant_rows(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
 ) where {SimilarityMeasure<:Function}
+    # old version
     for i in 1:(k - 1)
         current_row = A[i, :]
         for j in (i + 1):k
@@ -79,6 +80,15 @@ function _redundant_rows(
             end
         end
     end
+
+    # target_row = A[k, :]
+    #
+    # for i in 1:(k - 1)
+    #     current_row = A[i, :]
+    #     if σ_measure(current_row, target_row) >= σ_threshold
+    #         return i
+    #     end
+    # end
 
     return nothing
 end
@@ -102,6 +112,15 @@ function _redundant_cols(
             end
         end
     end
+
+    # target_col = A[:, k]
+    #
+    # for i in 1:(k - 1)
+    #     current_col = A[:, k]
+    #     if σ_measure(current_col, target_col) >= σ_threshold
+    #         return i
+    #     end
+    # end
 
     return nothing
 end
@@ -229,6 +248,10 @@ function create_adversarial_embedding(
             basecase=aotpicker,
         )
 
+    # utilities for logging later
+    unique_rows = X -> length(unique(eachrow(X)))
+    unique_cols = X -> length(unique(eachcol(X)))
+
     k = 1
     E[k] = add_model()
     F[k] = add_formula()
@@ -237,6 +260,9 @@ function create_adversarial_embedding(
     # main cycle
     while k < n
         println("Cycle for k=$(k+1)")
+        println(
+            "[Unique rows: $(unique_rows(A)), Unique cols: $(unique_cols(A))]"
+        )
 
         # after this assignemnt E[1:(k-1)] are the old models (same for F)
         k += 1
@@ -254,17 +280,37 @@ function create_adversarial_embedding(
         while !(
             isnothing(redundant_model_idx) && isnothing(redundant_formula_idx)
         )
+
+            # strategy A
             if !isnothing(redundant_formula_idx)
-                F[k] = add_formula()
-                A[k, 1:k] = map(model -> check(F[k], model, ROOT_WORLD), E[1:k])
+                F[redundant_formula_idx] = add_formula()
+                A[redundant_formula_idx, 1:k] = map(
+                    model -> check(F[redundant_formula_idx], model, ROOT_WORLD),
+                    E[1:k],
+                )
             end
 
             if !isnothing(redundant_model_idx)
-                E[k] = add_model()
-                A[1:k, k] = map(
-                    formula -> check(formula, E[k], ROOT_WORLD), F[1:k]
+                E[redundant_model_idx] = add_model()
+                A[1:k, redundant_model_idx] = map(
+                    formula ->
+                        check(formula, E[redundant_model_idx], ROOT_WORLD),
+                    F[1:k],
                 )
             end
+
+            # strategy B
+            # if !isnothing(redundant_formula_idx)
+            #     F[k] = add_formula()
+            #     A[k, 1:k] = map(model -> check(F[k], model, ROOT_WORLD), E[1:k])
+            # end
+            #
+            # if !isnothing(redundant_model_idx)
+            #     E[k] = add_model()
+            #     A[1:k, k] = map(
+            #         formula -> check(formula, E[k], ROOT_WORLD), F[1:k]
+            #     )
+            # end
 
             redundant_model_idx, redundant_formula_idx = redundant(
                 A, σ_measure, σ_threshold, k
@@ -281,12 +327,15 @@ function create_adversarial_embedding(
         if k in save_at_n
             println("Serializing...")
 
-            #! format: off
-            serialize_embedding( E, F, A, iterations_at_k;
-                name="n_$(k)_s_$(Int(σ_threshold*1000))",
+            serialize_embedding(
+                E,
+                F,
+                A,
+                iterations_at_k;
+                name="n_$(k)_smeasure_$(string(σ_measure))_" *
+                     "sthreshold_$(Int(σ_threshold*1000))",
                 outdir=joinpath("data", "transformation_base"),
             )
-            #! format: on
         end
 
         # sometimes, the log output is not up to date! this should fix
@@ -313,7 +362,7 @@ n = settings["size"]                    # max dimension of embeddings
 
 σ_threshold = settings["simthreshold"]  # similarity threshold
 σ_id = settings["simmeasure"]           # similarity measure, as a Symbol
-σ_measure = similarity(Val(sim_id))     # similarity measure
+σ_measure = similarity(Val(σ_id))     # similarity measure
 
 MAX_ITERATIONS = settings["maxiters"]   # iterations after which you give up
 
