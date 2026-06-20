@@ -24,6 +24,8 @@ similarity(::Val{:battacharyya}) = battacharyya_similarity
 
 """
 Cosine similarity between bitstrings.
+
+See [Wikipedia](https://en.wikipedia.org/wiki/Hamming_distance).
 """
 function cosine_similarity(a::Vector{Bool}, b::Vector{Bool})
     numerator = zero(Int64)
@@ -43,7 +45,6 @@ function cosine_similarity(a::Vector{Bool}, b::Vector{Bool})
 
     # Shorter and prettier code, but allocating the length of a and b
     #
-    # https://en.wikipedia.org/wiki/Cosine_similarity
     # numerator = count(a .& b)
     # denominator = sqrt(count(a)) * sqrt(count(b))
     # return numerator / denominator
@@ -81,6 +82,8 @@ end
 
 """
 Hamming similarity between bitstrings.
+
+See [Wikipedia](https://en.wikipedia.org/wiki/Hamming_distance).
 """
 function hamming_similarity(a::Vector{Bool}, b::Vector{Bool})
     distance = zero(Int64)
@@ -94,16 +97,48 @@ end
 
 """
 Jaccard similarity between bitstrings.
+
+See [the IBM reference](https://www.ibm.com/think/topics/jaccard-similarity).
 """
 function jaccard_similarity(a::Vector{Bool}, b::Vector{Bool})
-    throw(MethodError("Method not implemented yet"))
+    _intersection = zero(Int64)
+    _union = zero(Int64)
+
+    @boundscheck @simd for i in eachindex(a, b)
+        _intersection += a[i] & b[i]
+        _union += a[i] | b[i]
+    end
+
+    if _union == 0
+        return 1.0
+    else
+        return _intersection / _union
+    end
 end
 
 """
 Sørensen-Dice similarity between bitstrings.
+
+See [Wikipedia](https://en.wikipedia.org/wiki/Dice-S%C3%B8rensen_coefficient).
 """
 function sorensendice_similarity(a::Vector{Bool}, b::Vector{Bool})
-    throw(MethodError("Method not implemented yet"))
+    sum_a = zero(Int64)
+    sum_b = zero(Int64)
+    _intersection = zero(Int64)
+    _union = zero(Int64)
+
+    @boundscheck @simd for i in eachindex(a, b)
+        sum_a += a[i]
+        sum_b += b[i]
+        _intersection += a[i] & b[i]
+        _union += a[i] | b[i]
+    end
+
+    if _union == 0
+        return 1.0
+    else
+        return (2 * _intersection) / (sum_a + sum_b)
+    end
 end
 
 """
