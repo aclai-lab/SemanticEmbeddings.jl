@@ -10,24 +10,29 @@
 # and number of spawned jobs; however, it is really simple;
 # please do not execute this without understanding the (simple) logic
 
-SIMILARITIES=(0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
+SIMILARITY_MEASURES=(cosine manhattan euclid hamming jaccard sorensendice)
+SIMILARITY_THRESHOLDS=(0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
 
 logfolder="logs/transformation_base"
 mkdir -p ${logfolder}
 
-for sigma in "${SIMILARITIES[@]}"; do
-    echo "Transformation base for similarity threshold sigma=$sigma"
+for measure in "${SIMILARITY_MEASURES[@]}"; do
+    for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
+        echo "Base for similarity measure=$measure and threshold sigma=$threshold"
 
-    # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log 
-    logfile="${logfolder}/transformation_base_s_${sigma}.log"
+        # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log
+        logfile="${logfolder}/transformation_base_smeasure_${measure}_sthreshold_${threshold}.log"
 
-    julia --project=. src/make_transformation_base.jl \
-        --worlds 30 \
-        --modaldepth 10 \
-        --height 20 \
-        --size 1000 \
-        --similarity "${sigma}" \
-        --maxiters 1000 \
-        --logic K \
-        --rng 1604 > "$logfile" 2>&1 &
+        julia --project=. src/make_transformation_base.jl \
+            --worlds 30 \
+            --modaldepth 10 \
+            --height 20 \
+            --size 1000 \
+            --simmeasure "${measure}" \
+            --simthreshold "${threshold}" \
+            --maxiters 1000 \
+            --logic K \
+            --rng 1604 >"$logfile" 2>&1 &
+    done
 done
+
