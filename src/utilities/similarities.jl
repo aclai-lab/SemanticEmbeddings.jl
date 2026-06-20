@@ -37,7 +37,9 @@ end
 Manhattan similarity between bitstrings.
 """
 function manhattan_similarity(a::Vector{Bool}, b::Vector{Bool})
-    throw(MethodError("Method not implemented yet"))
+     # sum of absolute differences
+    _distance = count(a .⊻ b)      
+    return 1 / (1 + _distance)
 end
 
 """
