@@ -26,27 +26,57 @@ similarity(::Val{:battacharyya}) = battacharyya_similarity
 Cosine similarity between bitstrings.
 """
 function cosine_similarity(a::Vector{Bool}, b::Vector{Bool})
-    numerator = count(a .& b)
-    # https://en.wikipedia.org/wiki/Cosine_similarity
-    denominator = sqrt(count(a)) * sqrt(count(b))
+    numerator = zero(Int64)
+    sum_a = zero(Int64)
+    sum_b = zero(Int64)
 
-    return numerator / denominator
+    @inbounds @simd for i in eachindex(a, b)
+        _current_a = a[i]
+        _current_b = b[i]
+
+        numerator += _current_a & _current_b
+        sum_a += a[i]
+        sum_b += b[i]
+    end
+
+    return numerator / (sqrt(sum_a) * sqrt(sum_b))
+
+    # Shorter and prettier code, but allocating the length of a and b
+    #
+    # https://en.wikipedia.org/wiki/Cosine_similarity
+    # numerator = count(a .& b)
+    # denominator = sqrt(count(a)) * sqrt(count(b))
+    # return numerator / denominator
 end
 
 """
 Manhattan similarity between bitstrings.
 """
 function manhattan_similarity(a::Vector{Bool}, b::Vector{Bool})
-     # sum of absolute differences
-    _distance = count(a .⊻ b)      
-    return 1 / (1 + _distance)
+    distance = zero(Int)
+
+    # xor with no allocations;
+    # summing pairwise xors is like summing all the absolute differences
+    @inbounds @simd for i in eachindex(a, b)
+        distance += a[i] != b[i]
+    end
+
+    return 1 / (1 + distance)
 end
 
 """
 Euclid similarity between bitstrings.
 """
 function euclid_similarity(a::Vector{Bool}, b::Vector{Bool})
-    throw(MethodError("Method not implemented yet"))
+    distance = zero(Int)
+
+    # xor with no allocations;
+    # summing pairwise xors is like summing all the absolute differences
+    @inbounds @simd for i in eachindex(a, b)
+        distance += a[i] != b[i]
+    end
+
+    return 1 / (1 + sqrt(distance))
 end
 
 """
