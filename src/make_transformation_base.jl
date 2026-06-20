@@ -1,3 +1,6 @@
+# Usage: 
+# julia --project=. src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 1000 --simthreshold 0.99 --simmeasure cosine --maxiters 1000 --logic K --rng 1604
+
 using ArgParse
 using StatsBase
 using Graphs
@@ -8,8 +11,7 @@ using Serialization
 using SoleLogics
 using SoleReasoners
 
-# Usage: 
-# julia --project=. src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 1000 --similarity 0.99 --maxiters 1000 --logic K --rng 1604
+include("utilities/similarities.jl")
 
 # see https://carlobaldassi.github.io/ArgParse.jl/latest/
 function parse_commandline()
@@ -32,10 +34,16 @@ function parse_commandline()
         help = "Dimension of the transformation base"
         arg_type = Int
         default = 1000
-        "--similarity", "-s"
+        "--simthreshold", "-t"
         help = "Similarity threshold"
         arg_type = Float64
         default = 0.99
+        "--simmeasure", "-s"
+        help =
+            "Similarity measure; value can be cosine, manhattan, euclid, " *
+            "hamming, jaccard, sorensendice, battacharyya"
+        arg_type = Symbol
+        default = :cosine
         "--maxiters", "-m"
         help = "Maximum number of iterations for generating a model/formula"
         arg_type = Int
@@ -51,17 +59,6 @@ function parse_commandline()
     end
 
     return parse_args(settings)
-end
-
-"""
-Cosine similarity, but considering that we are dealing with bitstrings.
-"""
-function similarity(a::Vector{Bool}, b::Vector{Bool})
-    numerator = count(a .& b)
-    # https://en.wikipedia.org/wiki/Cosine_similarity
-    denominator = sqrt(count(a)) * sqrt(count(b))
-
-    return numerator / denominator
 end
 
 """
@@ -136,7 +133,7 @@ function eval!(
         formula -> check(formula, E[k], ROOT_WORLD), F[1:(k - 1)]
     )
     # the new intersection value
-    A[k, k] = check(F[k], E[k], ROOT_WORLD)
+    return A[k, k] = check(F[k], E[k], ROOT_WORLD)
 end
 
 # the caller can do something like 
@@ -161,7 +158,7 @@ function serialize_embedding(E, F, A, iterations; name::String, outdir="data")
     serialize(joinpath(outdir, _fname_matrix), A)
 
     println("Serializing: $(_fname_iterations)")
-    serialize(joinpath(outdir, _fname_iterations), iterations)
+    return serialize(joinpath(outdir, _fname_iterations), iterations)
 end
 
 """
@@ -180,13 +177,14 @@ function create_adversarial_embedding(
     AP::Vector{<:Atom}, # propositional alphabet
     n::Int, # embedding cardinality
     MAX_ITERATIONS::Int, # maximum number of iterations
+    σ_measure::SimilarityMeasure, # function
     σ::Float64; # similarity threshold
     rng::AbstractRNG,
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
     rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
     save_at_n::Vector{Int}=collect(10:10:200),
-)
+) where {SimilarityMeasure<:Function}
     # iterations for each model/formula generation;
     # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
     iterations_at_k = zeros(Int, n)
@@ -279,14 +277,13 @@ function create_adversarial_embedding(
         # serialize a checkpoint if necessary
         if k in save_at_n
             println("Serializing...")
-            serialize_embedding(
-                E,
-                F,
-                A,
-                iterations_at_k;
+
+            #! format: off
+            serialize_embedding( E, F, A, iterations_at_k;
                 name="n_$(k)_s_$(Int(σ*1000))",
                 outdir=joinpath("data", "transformation_base"),
             )
+            #! format: on
         end
 
         # sometimes, the log output is not up to date! this should fix
@@ -302,15 +299,19 @@ end
 
 # Driver code
 
-alphabet = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
+AP = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
 
 settings = parse_commandline()
-N = settings["worlds"]       # worlds in each kripke model
-D = settings["modaldepth"]   # max modal depth
-H = settings["height"]       # max height
-n = settings["size"]         # max dimension of embeddings
-σ = settings["similarity"]   # similarity threshold
-MAX_ITERATIONS = settings["maxiters"]
+N = settings["worlds"]                  # worlds in each kripke model
+D = settings["modaldepth"]              # max modal depth
+H = settings["height"]                  # max height
+n = settings["size"]                    # max dimension of embeddings
+
+σ = settings["simthreshold"]            # similarity threshold
+σ_id = settings["simmeasure"]           # similarity measure, as a Symbol
+σ_measure = similarity(Val(sim_id))     # similarity measure
+
+MAX_ITERATIONS = settings["maxiters"]   # iterations after which you give up
 
 # the provided seed is forced with Random.seed!;
 # we also keep a reference to the GLOBAL_RNG for ensuring that a deterministic
@@ -322,17 +323,19 @@ rng = Random.GLOBAL_RNG
 # each model is evaluated starting from here
 ROOT_WORLD = SoleLogics.World(1)
 
+#! format: off
 E, F, A, iterations = create_adversarial_embedding(
-    N,
-    D,
-    H,
-    alphabet,
-    n,
-    MAX_ITERATIONS,
-    σ;
-    rng=rng,
-    ROOT_WORLD=ROOT_WORLD,
+    N, D, H, AP, n, MAX_ITERATIONS, σ, σ_measure; 
+
+    # these are exactly what you think
+    rng=rng, ROOT_WORLD=ROOT_WORLD, 
+
+    # use this to return multiple arguments
     rich_return=true,
-    # granularity of the checkpoint
+
+    # a screenshot of the program is serialized in these runs
     save_at_n=collect(100:100:n),
 )
+#! format: on
+
+
