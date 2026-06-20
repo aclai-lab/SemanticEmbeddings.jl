@@ -67,12 +67,14 @@ Subroutine of [`redundant`](@ref).
 Consider all the ordered pair of rows in `A` and return a index corresponding
 to the first row that is similar to some other row; return nothing otherwise.
 """
-function _redundant_rows(A::Matrix{Bool}, σ::Float64, k::Int)
+function _redundant_rows(
+    A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
+) where {SimilarityMeasure<:Function}
     for i in 1:(k - 1)
         current_row = A[i, :]
         for j in (i + 1):k
             target_row = A[j, :]
-            if similarity(current_row, target_row) >= σ
+            if σ_measure(current_row, target_row) >= σ_threshold
                 return j
             end
         end
@@ -88,12 +90,14 @@ Consider all the ordered pair of columns in `A` and return a index
 corresponding to the first row that is similar to some other row; 
 return nothing otherwise.
 """
-function _redundant_cols(A::Matrix{Bool}, σ::Float64, k::Int)
+function _redundant_cols(
+    A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
+) where {SimilarityMeasure<:Function}
     for i in 1:(k - 1)
         current_col = A[:, i]
         for j in (i + 1):k
             target_col = A[:, j]
-            if similarity(current_col, target_col) >= σ
+            if σ_measure(current_col, target_col) >= σ_threshold
                 return j
             end
         end
@@ -106,14 +110,18 @@ end
 Check whether the `k`-th row (or column) of the boolean matrix `A` contains 
 a similar row (or column).
 
-Two boolean vectors are similar if their [`similaity`](@ref) is higher than `σ`.
+Two boolean vectors are similar if their [`similaity`](@ref) is higher than 
+`σ_threshold`.
 
 Return two integer, the first one referring to rows and the second one referring 
 to columns; each integer is the index triggering the high similarity, 
 or `nothing` if no similar vectors are found.
 """
-function redundant(A::Matrix{Bool}, σ::Float64, k::Int)
-    return _redundant_rows(A, σ, k), _redundant_cols(A, σ, k)
+function redundant(
+    A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
+) where {SimilarityMeasure<:Function}
+    return _redundant_rows(A, σ_measure, σ_threshold, k),
+    _redundant_cols(A, σ_measure, σ_threshold, k)
 end
 
 """
@@ -137,9 +145,9 @@ function eval!(
 end
 
 # the caller can do something like 
-# serialize_embedding(...; name="n_$(n)_s_$(round(Int,σ*100))")
+# serialize_embedding(...; name="n_$(n)_s_$(round(Int,σ_threshold*100))")
 # but, maybe, round is not suitable because 0.999 becomes 100
-# it is better to just manipulate σ as Int(round(σ*1000))
+# it is better to just manipulate σ_threshold as Int(round(σ_threshold*1000))
 function serialize_embedding(E, F, A, iterations; name::String, outdir="data")
     mkpath(outdir)
 
@@ -178,7 +186,7 @@ function create_adversarial_embedding(
     n::Int, # embedding cardinality
     MAX_ITERATIONS::Int, # maximum number of iterations
     σ_measure::SimilarityMeasure, # function
-    σ::Float64; # similarity threshold
+    σ_threshold::Float64; # similarity threshold
     rng::AbstractRNG,
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
@@ -235,37 +243,32 @@ function create_adversarial_embedding(
         E[k] = add_model()
         F[k] = add_formula()
 
-        # A = Eval(E, F, k)
         eval!(A, E, F, k; ROOT_WORLD=ROOT_WORLD)
 
-        # IsRedundant(A, σ, k)
-        redundant_model_idx, redundant_formula_idx = redundant(A, σ, k)
+        redundant_model_idx, redundant_formula_idx = redundant(
+            A, σ_measure, σ_threshold, k
+        )
 
         # repeat if the new model or the new formula is redundant;
         # instead, if both the redundant indexes are nothing, everything is ok
         while !(
             isnothing(redundant_model_idx) && isnothing(redundant_formula_idx)
         )
-
-            # distinguish the two cases; note that they are not exclusive
             if !isnothing(redundant_formula_idx)
-                F[redundant_formula_idx] = add_formula()
-                A[redundant_formula_idx, 1:k] = map(
-                    model -> check(F[redundant_formula_idx], model, ROOT_WORLD),
-                    E[1:k],
-                )
+                F[k] = add_formula()
+                A[k, 1:k] = map(model -> check(F[k], model, ROOT_WORLD), E[1:k])
             end
 
             if !isnothing(redundant_model_idx)
-                E[redundant_model_idx] = add_model()
-                A[1:k, redundant_model_idx] = map(
-                    formula ->
-                        check(formula, E[redundant_model_idx], ROOT_WORLD),
-                    F[1:k],
+                E[k] = add_model()
+                A[1:k, k] = map(
+                    formula -> check(formula, E[k], ROOT_WORLD), F[1:k]
                 )
             end
 
-            redundant_model_idx, redundant_formula_idx = redundant(A, σ, k)
+            redundant_model_idx, redundant_formula_idx = redundant(
+                A, σ_measure, σ_threshold, k
+            )
 
             iterations_at_k[k] += 1
             if iterations_at_k[k] == MAX_ITERATIONS
@@ -280,7 +283,7 @@ function create_adversarial_embedding(
 
             #! format: off
             serialize_embedding( E, F, A, iterations_at_k;
-                name="n_$(k)_s_$(Int(σ*1000))",
+                name="n_$(k)_s_$(Int(σ_threshold*1000))",
                 outdir=joinpath("data", "transformation_base"),
             )
             #! format: on
@@ -299,6 +302,7 @@ end
 
 # Driver code
 
+ROOT_WORLD = SoleLogics.World(1)
 AP = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
 
 settings = parse_commandline()
@@ -307,28 +311,23 @@ D = settings["modaldepth"]              # max modal depth
 H = settings["height"]                  # max height
 n = settings["size"]                    # max dimension of embeddings
 
-σ = settings["simthreshold"]            # similarity threshold
+σ_threshold = settings["simthreshold"]  # similarity threshold
 σ_id = settings["simmeasure"]           # similarity measure, as a Symbol
 σ_measure = similarity(Val(sim_id))     # similarity measure
 
 MAX_ITERATIONS = settings["maxiters"]   # iterations after which you give up
 
-# the provided seed is forced with Random.seed!;
-# we also keep a reference to the GLOBAL_RNG for ensuring that a deterministic
-# behavior occur also where we have no control
 rng_int = settings["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
 
-# each model is evaluated starting from here
-ROOT_WORLD = SoleLogics.World(1)
-
 #! format: off
 E, F, A, iterations = create_adversarial_embedding(
-    N, D, H, AP, n, MAX_ITERATIONS, σ, σ_measure; 
+    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, 
 
     # these are exactly what you think
-    rng=rng, ROOT_WORLD=ROOT_WORLD, 
+    rng=rng,
+    ROOT_WORLD=ROOT_WORLD,
 
     # use this to return multiple arguments
     rich_return=true,
@@ -337,5 +336,3 @@ E, F, A, iterations = create_adversarial_embedding(
     save_at_n=collect(100:100:n),
 )
 #! format: on
-
-
