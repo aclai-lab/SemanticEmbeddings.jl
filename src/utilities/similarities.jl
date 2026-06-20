@@ -9,7 +9,7 @@ In particular, accepted values are: `:cosine`, `:manhattan`, `:euclid`,
 `:hamming`, `:jaccard`, `:sorensendice`, `:battacharyya`.
 """
 function similarity(s::Symbol)
-    return similarity(Val{s})
+    return similarity(Val(s))
 end
 
 similarity(::Val{:cosine}) = cosine_similarity
