@@ -10,7 +10,7 @@
 # and number of spawned jobs; however, it is really simple;
 # please do not execute this without understanding the (simple) logic
 
-SIMILARITY_MEASURES=(cosine manhattan euclid hamming jaccard sorensendice)
+SIMILARITY_MEASURES=(cosine manhattan euclid hamming jaccard sorensendice bhattacharyya)
 SIMILARITY_THRESHOLDS=(0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
 
 logfolder="logs/transformation_base"
