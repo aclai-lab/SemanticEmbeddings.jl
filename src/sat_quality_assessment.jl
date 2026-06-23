@@ -7,6 +7,8 @@ using Serialization
 using SoleLogics
 using SoleReasoners
 
+include(joinpath("src", "utilities", "spartacus.jl"))
+
 # deserialize all the necessary models
 data_dir = joinpath("data", "transformation_base")
 full_path = joinpath(
@@ -28,8 +30,10 @@ heights = collect(10:2:28)
 # so, groups[2] contains 100 formulae referring to mh=7 and h=12 
 groups = [SyntaxTree[] for _ in 1:length(heights)]
 
-for (mh, h) in zip(modal_heights, heights)
-    for i in 1:100
+for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
+    println("$(mh) $h")
+
+    for _ in 1:100
         _formula = randformula(
             rng,
             h,
@@ -43,3 +47,4 @@ for (mh, h) in zip(modal_heights, heights)
         push!(groups[i], _formula)
     end
 end
+
