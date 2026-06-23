@@ -35,3 +35,4 @@ results/**/*.tex
 # Local notes and todos
 NOTES.md
 
+src/utilities/spartacus
