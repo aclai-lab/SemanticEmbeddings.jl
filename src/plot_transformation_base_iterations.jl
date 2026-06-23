@@ -1,5 +1,5 @@
 # Usage:
-# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.90 --sim_max 0.99 --sim_step 0.01 --size 1000
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.90 --sim_max 0.99 --sim_step 0.01 --sim_measure cosine --size 1000
 
 using ArgParse
 using Serialization
@@ -36,6 +36,13 @@ function parse_commandline()
         arg_type = Float64
         default = 0.01
 
+        "--sim_measure", "-m"
+        help =
+            "Similarity measure; value can be cosine, manhattan, euclid, " *
+            "hamming, jaccard, sorensendice, bhattacharyya"
+        arg_type = Symbol
+        default = :cosine
+
         "--size", "-N"
         help = "Transformation base size"
         arg_type = Int
@@ -57,6 +64,7 @@ settings = parse_commandline()
 SIM_MIN = settings["sim_min"]
 SIM_MAX = settings["sim_max"]
 SIM_STEP = settings["sim_step"]
+SIM_MEASURE = settings["sim_measure"]
 
 N = settings["size"]
 
@@ -68,7 +76,7 @@ data_dir = joinpath("data", "transformation_base")
 iterations_matrix = zeros(Int, SIM_LENGTH, N)
 
 for (i, σ) in enumerate(SIM_RANGE)
-    filename = "n_$(N)_s_$(Int(σ*1000))"
+    filename = "n_$(N)_smeasure_$(SIM_MEASURE)_similarity_sthreshold_$(Int(σ*1000))"
     fullpath = joinpath(data_dir, "adv_iterations_" * filename * ".jls")
 
     println("Loading $(fullpath)")
@@ -108,12 +116,25 @@ plots = [
 ]
 
 p = plot(plots...; layout=(2, 5), size=(1600, 600), ylim=(0, 1000))
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_grid_smoothing_20.png"))
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_grid_smoothing_20.tex"))
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER, "transformation_base_creation_grid_smoothing_20.png"
+    ),
+)
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER, "transformation_base_creation_grid_smoothing_20.tex"
+    ),
+)
 
 # Very ugly boxplot
 boxplot(
-    ["σ$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for i in 1:size(iterations_matrix, 1)],
+    [
+        "σ$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for
+        i in 1:size(iterations_matrix, 1)
+    ],
     eachrow(iterations_matrix);
     xlabel="Size",
     ylabel="Trials",
@@ -122,7 +143,6 @@ boxplot(
 
 savefig(joinpath(RESULTS_FOLDER, "transformation_base_creation_boxplot.png"))
 savefig(joinpath(RESULTS_FOLDER, "transformation_base_creation_boxplot.tex"))
-
 
 # Cumulative sum with no smoothing
 p = plot(
@@ -134,10 +154,10 @@ p = plot(
     palette=:tab10,
     xlabel="Size",
     ylabel="Cumulative trials",
-    label = permutedims([
-        "σ=$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))"
-        for i in 1:size(iterations_matrix, 1)
-    ])
+    label=permutedims([
+        "σ=$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for
+        i in 1:size(iterations_matrix, 1)
+    ]),
 )
 
 savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_cumsum.png"))
@@ -153,11 +173,21 @@ p = plot(
     palette=:tab10,
     xlabel="Size",
     ylabel="Cumulative trials",
-    label = permutedims([
-        "σ=$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))"
-        for i in 1:size(iterations_matrix, 1)
-    ])
+    label=permutedims([
+        "σ=$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for
+        i in 1:size(iterations_matrix, 1)
+    ]),
 )
 
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_cumsum_smoothed_20.png"))
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_cumsum_smoothed_20.tex"))
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER, "transformation_base_creation_cumsum_smoothed_20.png"
+    ),
+)
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER, "transformation_base_creation_cumsum_smoothed_20.tex"
+    ),
+)
