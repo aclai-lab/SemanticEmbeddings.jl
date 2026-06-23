@@ -41,13 +41,13 @@ function cosine_similarity(a::Vector{Bool}, b::Vector{Bool})
         sum_b += b[i]
     end
 
-    return numerator / (sqrt(sum_a) * sqrt(sum_b))
+    # beware of the denominator;
+    # in this edge case, vectors are both zeros or ones, or they are opposites
+    if sum_a == 0 || sum_b == 0
+        return (sum_a == 0 && sum_b == 0) ? 1.0 : 0.0
+    end
 
-    # Shorter and prettier code, but allocating the length of a and b
-    #
-    # numerator = count(a .& b)
-    # denominator = sqrt(count(a)) * sqrt(count(b))
-    # return numerator / denominator
+    return numerator / (sqrt(sum_a) * sqrt(sum_b))
 end
 
 """
