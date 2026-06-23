@@ -18,7 +18,7 @@ similarity(::Val{:euclid}) = euclid_similarity
 similarity(::Val{:hamming}) = hamming_similarity
 similarity(::Val{:jaccard}) = jaccard_similarity
 similarity(::Val{:sorensendice}) = sorensendice_similarity
-similarity(::Val{:bhattacharyya}) = battacharyya_similarity
+similarity(::Val{:bhattacharyya}) = bhattacharyya_similarity
 
 # Implementations
 
