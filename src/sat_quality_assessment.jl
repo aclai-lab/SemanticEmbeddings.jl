@@ -9,15 +9,20 @@ using SoleReasoners
 
 include(joinpath("src", "utilities", "spartacus.jl"))
 
+# number of models in the adversarial embedding
+N = 1000
+
 # deserialize all the necessary models
 data_dir = joinpath("data", "transformation_base")
 full_path = joinpath(
-    data_dir, "adv_emb_n_1000_smeasure_cosine_similarity_sthreshold_900.jls"
+    data_dir, "adv_emb_n_$(N)_smeasure_cosine_similarity_sthreshold_900.jls"
 )
 
 models = deserialize(full_path)
+
 rng = Xoshiro(1604)
 
+ROOT_WORLD = SoleLogics.World(1)
 AP = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
 connectives = Vector{Connective}([∧, ∨, →, ¬, ◊, □])
 aot = vcat(AP, [⊤, ⊥])
@@ -31,8 +36,6 @@ heights = collect(10:2:28)
 groups = [SyntaxTree[] for _ in 1:length(heights)]
 
 for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
-    println("$(mh) $h")
-
     for _ in 1:100
         _formula = randformula(
             rng,
@@ -43,8 +46,34 @@ for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
             mode=:exactheight,
             basecase=aotpicker,
         )
-        
+
         push!(groups[i], _formula)
     end
 end
 
+# TODO: make this a latex table when alberto is not watching
+for group in groups
+    for φ in group
+        tp, tn, fp, fn = 0, 0, 0, 0
+
+        for (i, model) in enumerate(models)
+            result_model = check(φ, model, ROOT_WORLD)
+            result_spartacus = ssat(φ; timeout=60)
+
+            if result_spartacus
+                if result_model
+                    tp += 1
+                else
+                    fn += 1
+                end
+            else
+                if result_model
+                    fp += 1
+                else
+                    tn += 1
+                end
+            end
+
+        end
+    end
+end
