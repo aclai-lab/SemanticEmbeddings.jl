@@ -6,7 +6,7 @@ The accepted `Symbol` or `Val` reflects the possible values considered across
 all experiments.
 
 In particular, accepted values are: `:cosine`, `:manhattan`, `:euclid`, 
-`:hamming`, `:jaccard`, `:sorensendice`, `:battacharyya`.
+`:hamming`, `:jaccard`, `:sorensendice`, `:bhattacharyya`.
 """
 function similarity(s::Symbol)
     return similarity(Val(s))
@@ -18,7 +18,7 @@ similarity(::Val{:euclid}) = euclid_similarity
 similarity(::Val{:hamming}) = hamming_similarity
 similarity(::Val{:jaccard}) = jaccard_similarity
 similarity(::Val{:sorensendice}) = sorensendice_similarity
-similarity(::Val{:battacharyya}) = battacharyya_similarity
+similarity(::Val{:bhattacharyya}) = battacharyya_similarity
 
 # Implementations
 
@@ -143,12 +143,30 @@ end
 
 """
 Battacharyya similarity between bitstrings.
+Consider the number of overlapping ones and return its negative logarithm.
 
 See [Wikipedia](https://en.wikipedia.org/wiki/Bhattacharyya_distance).
-
-TODO: this aims to be a similarity between distributions...
-@morris: I am not convinced about exploiting this measure.
 """
-function battacharyya_similarity(a::Vector{Bool}, b::Vector{Bool})
-    throw(MethodError("Method not implemented yet"))
+function bhattacharyya_similarity(a::Vector{Bool}, b::Vector{Bool})
+    # the formula should depend on a factor BC(P,Q) = \sum_x sqrt(P(x) Q(x))
+    # we have p_a_one * p_b_one + (1-p_a_one) * (1-p_b_one)
+    sum_a = zero(Int64)
+    sum_b = zero(Int64)
+
+    n = length(a)
+
+    @boundscheck @simd for i in eachindex(a, b)
+        sum_a += a[i]
+        sum_b += b[i]
+    end
+
+    # probability of being one
+    p = sum_a / n
+    q = sum_b / n
+    bc = sqrt(p*q) + sqrt((1-p)*(1-q))
+
+    # the similarity is 0 in this edge case:
+    # 1 / (1 + (-log2(0.0)))
+    # julia uses Inf to represent -log2(0), but here it is not problematic
+    return 1 / (1 + (-log2(bc)))
 end
