@@ -254,7 +254,6 @@ function create_adversarial_embedding(
     # utilities for logging later
     unique_rows = X -> length(unique(eachrow(X)))
     unique_cols = X -> length(unique(eachcol(X)))
-    count_zeros = X -> count(row -> all(!, row), eachrow(X))
 
     k = 1
     E[k] = add_model()
