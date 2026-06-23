@@ -70,7 +70,7 @@ to the first row that is similar to some other row; return nothing otherwise.
 function _redundant_rows(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
 ) where {SimilarityMeasure<:Function}
-    # old version
+    # old version, slow but correct
     for i in 1:(k - 1)
         current_row = A[i, :]
         for j in (i + 1):k
@@ -81,6 +81,7 @@ function _redundant_rows(
         end
     end
 
+    # simple version... but does not seem to guarantee uniqueness
     # target_row = A[k, :]
     #
     # for i in 1:(k - 1)
@@ -103,6 +104,7 @@ return nothing otherwise.
 function _redundant_cols(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
 ) where {SimilarityMeasure<:Function}
+    # old version, slow but correct
     for i in 1:(k - 1)
         current_col = A[:, i]
         for j in (i + 1):k
@@ -113,6 +115,7 @@ function _redundant_cols(
         end
     end
 
+    # simple version... but does not seem to guarantee uniqueness
     # target_col = A[:, k]
     #
     # for i in 1:(k - 1)
