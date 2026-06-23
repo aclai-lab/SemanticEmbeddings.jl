@@ -41,7 +41,7 @@ function parse_commandline()
         "--simmeasure", "-s"
         help =
             "Similarity measure; value can be cosine, manhattan, euclid, " *
-            "hamming, jaccard, sorensendice, battacharyya"
+            "hamming, jaccard, sorensendice, bhattacharyya"
         arg_type = Symbol
         default = :cosine
         "--maxiters", "-m"
