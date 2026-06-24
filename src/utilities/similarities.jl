@@ -151,6 +151,8 @@ end
 Battacharyya similarity between bitstrings.
 Consider the number of overlapping ones and return its negative logarithm.
 
+TODO: arguments should be probability vectors
+
 See [Wikipedia](https://en.wikipedia.org/wiki/Bhattacharyya_distance).
 """
 function bhattacharyya_similarity(a::Vector{Bool}, b::Vector{Bool})
