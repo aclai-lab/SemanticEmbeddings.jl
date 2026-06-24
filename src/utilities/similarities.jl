@@ -163,7 +163,7 @@ function bhattacharyya_similarity(a::Vector{Bool}, b::Vector{Bool})
     # probability of being one
     p = sum_a / n
     q = sum_b / n
-    bc = sqrt(p*q) + sqrt((1-p)*(1-q))
+    bc = sqrt(p * q) + sqrt((1 - p) * (1 - q))
 
     # the similarity is 0 in this edge case:
     # 1 / (1 + (-log2(0.0)))
