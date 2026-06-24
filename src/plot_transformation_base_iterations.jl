@@ -128,40 +128,6 @@ savefig(
     ),
 )
 
-# Same plot as before, but smoothed with mean sliding window on 20 samples
-plots = [
-    plot(
-        moving_average(iterations_matrix[i, :], 20);
-        title="σ=$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))",
-        xlabel="Size",
-        ylabel="Trials",
-        legend=false,
-        lw=1,
-    ) for i in 1:10
-]
-
-p = plot(
-    plots...;
-    layout=(2, 5),
-    size=(1600, 600),
-    ylim=(0, 1000),
-    plot_title="$(SIM_MEASURE)",
-)
-savefig(
-    p,
-    joinpath(
-        RESULTS_FOLDER,
-        "transformation_base_creation_grid_smoothing_20_smeasure_$(SIM_MEASURE).png",
-    ),
-)
-savefig(
-    p,
-    joinpath(
-        RESULTS_FOLDER,
-        "transformation_base_creation_grid_smoothing_20_smeasure_$(SIM_MEASURE).tex",
-    ),
-)
-
 # Cumulative sum with no smoothing
 p = plot(
     [
