@@ -1,5 +1,12 @@
 # Usage:
-# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.90 --sim_max 0.99 --sim_step 0.01 --sim_measure cosine --size 1000
+# (or adapt the driver in driver/make_sigma_distribution_plots.jl)
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.75 --sim_max 0.99 --sim_step 0.01 --sim_measure cosine --size 1000
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.75 --sim_max 0.99 --sim_step 0.01 --sim_measure euclid --size 1000
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.75 --sim_max 0.99 --sim_step 0.01 --sim_measure manhattan --size 1000
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.75 --sim_max 0.99 --sim_step 0.01 --sim_measure hamming --size 1000
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.75 --sim_max 0.99 --sim_step 0.01 --sim_measure jaccard --size 1000
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.75 --sim_max 0.99 --sim_step 0.01 --sim_measure sorensendice --size 1000
+# julia --project=. -i src/plot_transformation_base_iterations.jl --sim_min 0.75 --sim_max 0.99 --sim_step 0.01 --sim_measure bhattacharyya --size 1000
 
 using ArgParse
 using Serialization
@@ -9,7 +16,7 @@ using Plots
 using StatsPlots
 using PGFPlotsX
 
-# backend for plotting with latex
+# backend for plotting with l_smeasure_$(SIM_MEASURE).tex
 pgfplotsx()
 
 RESULTS_FOLDER = joinpath(@__DIR__, "..", "results", "transformation_base")
@@ -99,9 +106,27 @@ plots = [
     ) for i in 1:10
 ]
 
-p = plot(plots...; layout=(2, 5), size=(1600, 600), ylim=(0, 1000))
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_grid.png"))
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_grid.tex"))
+p = plot(
+    plots...;
+    layout=(2, 5),
+    size=(1600, 600),
+    ylim=(0, 1000),
+    plot_title="$SIM_MEASURE",
+)
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER,
+        "transformation_base_creation_grid_smeasure_$(SIM_MEASURE).png",
+    ),
+)
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER,
+        "transformation_base_creation_grid_smeasure_$(SIM_MEASURE).tex",
+    ),
+)
 
 # Same plot as before, but smoothed with mean sliding window on 20 samples
 plots = [
@@ -115,34 +140,27 @@ plots = [
     ) for i in 1:10
 ]
 
-p = plot(plots...; layout=(2, 5), size=(1600, 600), ylim=(0, 1000))
+p = plot(
+    plots...;
+    layout=(2, 5),
+    size=(1600, 600),
+    ylim=(0, 1000),
+    plot_title="$(SIM_MEASURE)",
+)
 savefig(
     p,
     joinpath(
-        RESULTS_FOLDER, "transformation_base_creation_grid_smoothing_20.png"
+        RESULTS_FOLDER,
+        "transformation_base_creation_grid_smoothing_20_smeasure_$(SIM_MEASURE).png",
     ),
 )
 savefig(
     p,
     joinpath(
-        RESULTS_FOLDER, "transformation_base_creation_grid_smoothing_20.tex"
+        RESULTS_FOLDER,
+        "transformation_base_creation_grid_smoothing_20_smeasure_$(SIM_MEASURE).tex",
     ),
 )
-
-# Very ugly boxplot
-boxplot(
-    [
-        "σ$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for
-        i in 1:size(iterations_matrix, 1)
-    ],
-    eachrow(iterations_matrix);
-    xlabel="Size",
-    ylabel="Trials",
-    legend=false,
-)
-
-savefig(joinpath(RESULTS_FOLDER, "transformation_base_creation_boxplot.png"))
-savefig(joinpath(RESULTS_FOLDER, "transformation_base_creation_boxplot.tex"))
 
 # Cumulative sum with no smoothing
 p = plot(
@@ -158,10 +176,23 @@ p = plot(
         "σ=$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for
         i in 1:size(iterations_matrix, 1)
     ]),
+    title="$SIM_MEASURE"
 )
 
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_cumsum.png"))
-savefig(p, joinpath(RESULTS_FOLDER, "transformation_base_creation_cumsum.tex"))
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER,
+        "transformation_base_creation_cumsum_smeasure_$(SIM_MEASURE).png",
+    ),
+)
+savefig(
+    p,
+    joinpath(
+        RESULTS_FOLDER,
+        "transformation_base_creation_cumsum_smeasure_$(SIM_MEASURE).tex",
+    ),
+)
 
 # Cumulative sum but smoothed with mean sliding window of 20 samples
 p = plot(
@@ -177,17 +208,45 @@ p = plot(
         "σ=$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for
         i in 1:size(iterations_matrix, 1)
     ]),
+    title="$SIM_MEASURE"
 )
 
 savefig(
     p,
     joinpath(
-        RESULTS_FOLDER, "transformation_base_creation_cumsum_smoothed_20.png"
+        RESULTS_FOLDER,
+        "transformation_base_creation_cumsum_smoothed_20_smeasure_$(SIM_MEASURE).png",
     ),
 )
 savefig(
     p,
     joinpath(
-        RESULTS_FOLDER, "transformation_base_creation_cumsum_smoothed_20.tex"
+        RESULTS_FOLDER,
+        "transformation_base_creation_cumsum_smoothed_20_smeasure_$(SIM_MEASURE).tex",
     ),
 )
+
+# Very ugly boxplot
+# boxplot(
+#     [
+#         "σ$(round(SIM_MIN + (i-1)*SIM_STEP, digits=2))" for
+#         i in 1:size(iterations_matrix, 1)
+#     ],
+#     eachrow(iterations_matrix);
+#     xlabel="Size",
+#     ylabel="Trials",
+#     legend=false,
+# )
+#
+# savefig(
+#     joinpath(
+#         RESULTS_FOLDER,
+#         "transformation_base_creation_boxplot_smeasure_$(SIM_MEASURE).png",
+#     ),
+# )
+# savefig(
+#     joinpath(
+#         RESULTS_FOLDER,
+#         "transformation_base_creation_boxplot_smeasure_$(SIM_MEASURE).tex",
+#     ),
+# )
