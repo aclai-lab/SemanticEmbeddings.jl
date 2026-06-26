@@ -194,6 +194,11 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
                 local_acc[tid][problemid, modelsid, 2] += tn
                 local_acc[tid][problemid, modelsid, 3] += fp
                 local_acc[tid][problemid, modelsid, 4] += fn
+
+                 # logging here is a bit dangerous and a bit useless
+                 # println(
+                 #         "Solving group: $(groupid), problem: $(problemid), models: $(modelsid) ($(k) trial)",
+                 # )
             end
         end
     end
