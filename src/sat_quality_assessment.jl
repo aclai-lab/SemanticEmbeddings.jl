@@ -167,13 +167,33 @@ function _do_entail(φ1, φ2, models)
     return tp, tn, fp, fn
 end
 
+# groupid * k(trials) * problemid * modelsid
+const total_work = length(groups) * 100 * 3 * 3
+
+const done = Atomic{Int}(0)
+
+# delta time at which print 
+const report_every = max(1, total_work ÷ 10000)
+
+function maybe_report_progress()
+    # we add one to `done`; atomic_add returns the old value (we adjust with +1)
+    d = atomic_add!(done, 1) + 1 
+    if d % report_every == 0 || d == total_work
+        pct = 100 * d / total_work
+        println("Progress: $(round(pct; digits=2))% ($d/$total_work)")
+        flush(stdout)
+    end
+
+    return nothing
+end
+
 idx_to_problem = [_do_sat, _do_equiv, _do_entail]
 idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
 
 # I love these kind of parallel loop
 @threads for groupid in eachindex(groups)
     # eachindex instead of enumerate because of @threads
-    group = groups[groupid] 
+    group = groups[groupid]
 
     # local accumulator for a triple of (problemid, modelsid, tp/tn/fp/fn)
     local_acc = [zeros(Int64, 3, 3, 4) for _ in 1:nthreads()]
@@ -195,10 +215,10 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
                 local_acc[tid][problemid, modelsid, 3] += fp
                 local_acc[tid][problemid, modelsid, 4] += fn
 
-                 # logging here is a bit dangerous and a bit useless
-                 # println(
-                 #         "Solving group: $(groupid), problem: $(problemid), models: $(modelsid) ($(k) trial)",
-                 # )
+                println("Checking progress...")
+                flush(stdout)
+
+                maybe_report_progress()
             end
         end
     end
@@ -209,9 +229,7 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
     end
 end
 
-
 serialize(joinpath("data", "sat_eqv_ent_table.jls"), results)
-
 
 # naive parallelization (external loop only; max threads is 10)
 # @threads for groupid in eachindex(groups)
