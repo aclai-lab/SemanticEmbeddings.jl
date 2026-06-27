@@ -93,7 +93,7 @@ end
 # models (and the min/max limits for edges)
 _nedges_min = N - 1
 _nedges_max = N * (N - 1)
-test_models = KripkeModel[]
+test_models = KripkeStructure[]
 
 for _ in 1:1000
     _nedges = rand(rng, _nedges_min:_nedges_max)
@@ -129,14 +129,23 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
     # local accumulator for a triple of models
     local_acc = [zeros(Float64, 3) for _ in 1:nthreads()]
 
+    println(size(local_acc))
+    flush(stdout)
+
     @threads for k in eachindex(group)
         tid = threadid()
         # same trick as before; we must use eachindex
         φ1, φ2 = group[k]
 
+        println("Thread id: $(tid)")
+        flush(stdout)
+
         for modelsid in 1:3
             # 1000 models of a certain kind (e.g., generated with σ=0.6)
             models = idx_to_models[modelsid]
+
+            println("Modelsid: $(modelsid)")
+            flush(stdout)
 
             # we can see the already generated models as a "training" set
             v1_training = map(model -> check(φ1, model, ROOT_WORLD), models)
@@ -146,6 +155,11 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
             v1_test = map(model -> check(φ2, model, ROOT_WORLD), test_models)
             v2_test = map(model -> check(φ2, model, ROOT_WORLD), test_models)
             similarity_test = cosine_similarity(v1_test, v2_test)
+
+            println(
+                "I am about to access local_acc at tid:$(tid), modelsid:$(modelsid)",
+            )
+            flush(stdout)
 
             # numerator of the variance formula
             local_acc[tid][modelsid] +=
@@ -159,9 +173,10 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
 
     # aggregate each local accumulator
     for tid in 1:nthreads()
-        results[groupid, :] .+= local_acc[tid] / N
+        results[groupid, 1] += local_acc[tid][1] ./ N
+        results[groupid, 2] += local_acc[tid][2] ./ N
+        results[groupid, 3] += local_acc[tid][3] ./ N
     end
 end
 
 serialize(joinpath("data", "similarities_variance.jls"), results)
-
