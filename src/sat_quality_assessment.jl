@@ -190,7 +190,7 @@ end
 idx_to_problem = [_do_sat, _do_equiv, _do_entail]
 idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
 
-# I love these kind of parallel loop
+# TODO: avoid nesting threads
 @threads for groupid in eachindex(groups)
     # eachindex instead of enumerate because of @threads
     group = groups[groupid]
