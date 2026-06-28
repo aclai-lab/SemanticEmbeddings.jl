@@ -37,6 +37,8 @@ models_sigma_70 = deserialize(
 # transformation bases
 rng = Xoshiro(1609)
 
+timestamp_now() = Dates.format(now(), "mm_dd_HH_MM_SS")
+
 ROOT_WORLD = SoleLogics.World(1)
 AP = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
 connectives = Vector{Connective}([∧, ∨, →, ¬, ◊, □])
@@ -220,4 +222,42 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
     results[groupid, :, :, :] .+= local_acc
 end
 
-serialize(joinpath("data", "sat_eqv_ent_table.jls"), results)
+serialize(joinpath("data", "sat_eqv_ent_table_$(timestamp_now()).jls"), results)
+
+# LaTeX table schema for displaying results
+# """
+# \begin{table}[]
+# \begin{tabular}{l|lll|lll|lll|}
+# \cline{2-10}
+# \multicolumn{1}{c|}{}    & \multicolumn{3}{c|}{Satisfiability}                                                            & \multicolumn{3}{c|}{Equivalence}                                                               & \multicolumn{3}{c|}{Entailment}                                                                \\ \cline{2-10} 
+#                          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          \\ \hline
+# \multicolumn{1}{|l|}{1}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{2}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{3}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{4}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{5}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{6}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{7}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{8}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|l|}{9}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+# \multicolumn{1}{|c|}{10} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} \\ \hline
+# \end{tabular}
+# \end{table}
+# """
+
+# Code for filling the schema above
+for i in 1:10
+    println(join([
+        # the very first cell in each row contains the description
+        "\\multicolumn{1}{|c|}{$(heights[i]), $(modal_heights[i])}",
+        "&", "\\multicolumn{1}{c|}{$(results[i,1,1,4])}",
+        "&", "\\multicolumn{1}{c|}{$(results[i,1,2,4])}",
+        "&", "$(results[i,1,3,4])",
+        "&", "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
+        "&", "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
+        "&", "$(results[i,2,3,3])",
+        "&", "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
+        "&", "\\multicolumn{1}{c|}{$(results[i,3,2,3])}",
+        "&", "$(results[i,3,3,3]) \\\\ \\hline"
+    ], " "))
+end
