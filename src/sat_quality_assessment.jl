@@ -44,8 +44,8 @@ aot = vcat(AP, [⊤, ⊥])
 aotpicker = (rng) -> StatsBase.sample(rng, aot, StatsBase.uweights(length(aot)))
 
 # for each of the following, generate 100 formula pairs
-modal_heights = collect(5:2:23)
-heights = collect(10:2:28)
+modal_heights = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] # collect(5:2:23)
+heights = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13] # collect(10:2:28)
 
 # so, groups[2] contains 100 formula pairs referring to mh=7 and h=12 
 # groups[2][1] contains the first pair; groups[2][1][1] is the first formula.
@@ -86,81 +86,70 @@ for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
     end
 end
 
-function _do_sat(φ1, _, models)
+function _do_sat(φ1, _, truth_values_1, _)
     tp, tn, fp, fn = 0, 0, 0, 0
 
-    for (i, model) in enumerate(models)
-        result_model = check(φ1, model, ROOT_WORLD)
-        result_spartacus = ssat(φ1; timeout=60)
+    result_model = any(x -> x == true, truth_values_1)
+    result_spartacus = ssat(φ1; timeout=60)
 
-        if result_spartacus
-            if result_model
-                tp += 1
-            else
-                fn += 1
-            end
+    if result_spartacus
+        if result_model
+            tp += 1
         else
-            if result_model
-                fp += 1
-            else
-                tn += 1
-            end
+            fn += 1
+        end
+    else
+        if result_model
+            fp += 1
+        else
+            tn += 1
         end
     end
 
     return tp, tn, fp, fn
 end
 
-function _do_equiv(φ1, φ2, models)
+function _do_equiv(φ1, φ2, truth_values_1, truth_values_2)
     tp, tn, fp, fn = 0, 0, 0, 0
 
-    for (i, model) in enumerate(models)
-        result_model_1 = check(φ1, model, ROOT_WORLD)
-        result_model_2 = check(φ2, model, ROOT_WORLD)
-        result_model = result_model_1 == result_model_2
+    result_model = all(x -> x[1] == x[2], zip(truth_values_1, truth_values_2))
+    result_spartacus = seqv(φ1, φ2)
 
-        result_spartacus = seqv(φ1, φ2)
-
-        if result_spartacus
-            if result_model
-                tp += 1
-            else
-                fn += 1
-            end
+    if result_spartacus
+        if result_model
+            tp += 1
         else
-            if result_model
-                fp += 1
-            else
-                tn += 1
-            end
+            fn += 1
+        end
+    else
+        if result_model
+            fp += 1
+        else
+            tn += 1
         end
     end
 
     return tp, tn, fp, fn
 end
 
-function _do_entail(φ1, φ2, models)
+function _do_entail(φ1, φ2, truth_values_1, truth_values_2)
     tp, tn, fp, fn = 0, 0, 0, 0
 
-    for (i, model) in enumerate(models)
-        result_model_1 = check(φ1, model, ROOT_WORLD)
-        result_model_2 = check(φ2, model, ROOT_WORLD)
-        result_model = !result_model_1 || result_model_2
+    result_model = all(x -> !x[1] || x[2], zip(truth_values_1, truth_values_2))
 
-        result_spartacus = sent(φ1, φ2)
+    result_spartacus = sent(φ1, φ2)
 
-        if result_spartacus
-            if result_model
-                tp += 1
-            else
-                fn += 1
-            end
+    if result_spartacus
+        if result_model
+            tp += 1
         else
-            if result_model
-                fp += 1
-            else
-                tn += 1
-            end
+            fn += 1
+        end
+    else
+        if result_model
+            fp += 1
+        else
+            tn += 1
         end
     end
 
@@ -177,7 +166,7 @@ const report_every = max(1, total_work ÷ 10000)
 
 function maybe_report_progress()
     # we add one to `done`; atomic_add returns the old value (we adjust with +1)
-    d = atomic_add!(done, 1) + 1 
+    d = atomic_add!(done, 1) + 1
     if d % report_every == 0 || d == total_work
         pct = 100 * d / total_work
         println("Progress: $(round(pct; digits=2))% ($d/$total_work)")
@@ -190,17 +179,13 @@ end
 idx_to_problem = [_do_sat, _do_equiv, _do_entail]
 idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
 
-# TODO: avoid nesting threads
 @threads for groupid in eachindex(groups)
-    # eachindex instead of enumerate because of @threads
     group = groups[groupid]
 
     # local accumulator for a triple of (problemid, modelsid, tp/tn/fp/fn)
-    local_acc = [zeros(Int64, 3, 3, 4) for _ in 1:nthreads()]
+    local_acc = zeros(Int64, 3, 3, 4)
 
-    @threads for k in eachindex(group)
-        tid = threadid()
-        # same trick as before; we must use eachindex
+    for k in eachindex(group)
         φ1, φ2 = group[k]
 
         for problemid in 1:3
@@ -209,49 +194,30 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
             for modelsid in 1:3
                 models = idx_to_models[modelsid]
 
-                tp, tn, fp, fn = problem(φ1, φ2, models)
-                local_acc[tid][problemid, modelsid, 1] += tp
-                local_acc[tid][problemid, modelsid, 2] += tn
-                local_acc[tid][problemid, modelsid, 3] += fp
-                local_acc[tid][problemid, modelsid, 4] += fn
+                truth_values_1 = map(m -> check(φ1, m, ROOT_WORLD), models)
+                truth_values_2 = map(m -> check(φ2, m, ROOT_WORLD), models)
 
-                println("Checking progress...")
+                tp, tn, fp, fn = problem(φ1, φ2, truth_values_1, truth_values_2)
+
+                println(
+                    "Returning from: groupid: $(groupid), k-th formula: $(k), problemid: $(problemid), modelsisd: $(modelsid)",
+                )
                 flush(stdout)
+
+                local_acc[problemid, modelsid, 1] += tp
+                local_acc[problemid, modelsid, 2] += tn
+                local_acc[problemid, modelsid, 3] += fp
+                local_acc[problemid, modelsid, 4] += fn
 
                 maybe_report_progress()
             end
         end
     end
 
-    # aggregate each local accumulator
-    for tid in 1:nthreads()
-        results[groupid, :, :, :] .+= local_acc[tid]
-    end
+    println("I am about to add $(local_acc) to groupid: $(groupid)")
+    flush(stdout)
+
+    results[groupid, :, :, :] .+= local_acc
 end
 
 serialize(joinpath("data", "sat_eqv_ent_table.jls"), results)
-
-# naive parallelization (external loop only; max threads is 10)
-# @threads for groupid in eachindex(groups)
-#     group = groups[groupid] # eachindex instead of enumerate because of @threads
-#
-#     for φ_pair in group
-#         φ1, φ2 = φ_pair
-#
-#         for (problemid, problem) in enumerate([_do_sat, _do_equiv, _do_entail])
-#             for (modelsid, models) in
-#                 enumerate([models_sigma_60, models_sigma_65, models_sigma_70])
-#
-#                 println(
-#                     "Solving group: $(groupid), problem: $(problemid), models: $(modelsid)",
-#                 )
-#
-#                 tp, tn, fp, fn = problem(φ1, φ2, models)
-#                 results[groupid, problemid, modelsid, 1] += tp
-#                 results[groupid, problemid, modelsid, 2] += tn
-#                 results[groupid, problemid, modelsid, 3] += fp
-#                 results[groupid, problemid, modelsid, 4] += fn
-#             end
-#         end
-#     end
-# end
