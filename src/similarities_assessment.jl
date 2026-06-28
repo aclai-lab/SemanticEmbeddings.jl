@@ -10,10 +10,11 @@ using Serialization
 using SoleLogics
 using SoleReasoners
 
-include(joinpath("src", "utilities", "spartacus.jl"))
+include(joinpath("src", "utilities", "similarities.jl"))
 
 # number of models in the adversarial embedding
 N = 1000
+NFORMULAE = 100
 
 # deserialize all the necessary models
 data_dir = joinpath("data", "transformation_base")
@@ -36,7 +37,7 @@ models_sigma_70 = deserialize(
 
 # this seed should be different from the one used to generate the
 # transformation bases
-rng = Xoshiro(1619)
+rng = Xoshiro(1609)
 
 timestamp_now() = Dates.format(now(), "mm_dd_HH_MM_SS")
 
@@ -62,7 +63,7 @@ results = zeros(Float64, length(groups), 3)
 
 # after this loop, `groups` is filled with 100 formulae 10 times
 for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
-    for _ in 1:100
+    for _ in 1:NFORMULAE
         φ1 = randformula(
             rng,
             h,
@@ -88,22 +89,23 @@ for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
 end
 
 # models (and the min/max limits for edges)
-_nedges_min = N - 1
-_nedges_max = N * (N - 1)
+nworlds = 30
+_nedges_min = nworlds - 1
+_nedges_max = nworlds * (nworlds - 1)
 test_models = KripkeStructure[]
 
-for _ in 1:1000
+for _ in 1:N
     _nedges = rand(rng, _nedges_min:_nedges_max)
-    push!(test_models, randmodel(rng, N, _nedges, AP, [⊤, ⊥]))
+    push!(test_models, randmodel(rng, nworlds, _nedges, AP, [⊤, ⊥]))
 end
 
-# groupid * k(trials) * problemid * modelsid
-const total_work = length(groups) * 1000 * 3
+# groupid * k(trials/formulae) * modelsid
+const total_work = length(groups) * NFORMULAE * 3
 
 const done = Atomic{Int}(0)
 
 # delta time at which print 
-const report_every = max(1, total_work ÷ 1000)
+const report_every = max(1, total_work ÷ 10000)
 
 function maybe_report_progress()
     # we add one to `done`; atomic_add returns the old value (we adjust with +1)
@@ -122,8 +124,8 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
 @threads for groupid in eachindex(groups)
     group = groups[groupid]
 
-    # local accumulator for a triple of (problemid, modelsid, tp/tn/fp/fn)
-    local_acc = zeros(Int64, 3, 3, 4)
+    # local accumulator; a triple for each modelsid
+    local_acc = zeros(Float64, 3)
 
     for k in eachindex(group)
         φ1, φ2 = group[k]
@@ -137,7 +139,7 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
             v2_training = map(model -> check(φ2, model, ROOT_WORLD), models)
             similarity_training = cosine_similarity(v1_training, v2_training)
 
-            v1_test = map(model -> check(φ2, model, ROOT_WORLD), test_models)
+            v1_test = map(model -> check(φ1, model, ROOT_WORLD), test_models)
             v2_test = map(model -> check(φ2, model, ROOT_WORLD), test_models)
             similarity_test = cosine_similarity(v1_test, v2_test)
 
@@ -147,8 +149,7 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
             flush(stdout)
 
             # numerator of the variance formula
-            local_acc[tid][modelsid] +=
-                abs(similarity_training - similarity_test)^2
+            local_acc[modelsid] += abs(similarity_training - similarity_test)^2
 
             maybe_report_progress()
         end
@@ -157,45 +158,8 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
     println("I am about to add $(local_acc) to groupid: $(groupid)")
     flush(stdout)
 
-    results[groupid, :] .+= local_acc ./ N
+    results[groupid, :] .+= local_acc ./ NFORMULAE
 end
 
-serialize(joinpath("data", "similarities_variance_$(timestamp_now()).jls"), results)
+serialize(joinpath("data", "similarity_variances_$(timestamp_now()).jls"), results)
 
-# LaTeX table schema for displaying results
-# """
-# \begin{table}[]
-# \begin{tabular}{l|lll|lll|lll|}
-# \cline{2-10}
-# \multicolumn{1}{c|}{}    & \multicolumn{3}{c|}{Satisfiability}                                                            & \multicolumn{3}{c|}{Equivalence}                                                               & \multicolumn{3}{c|}{Entailment}                                                                \\ \cline{2-10} 
-#                          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          \\ \hline
-# \multicolumn{1}{|l|}{1}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{2}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{3}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{4}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{5}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{6}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{7}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{8}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{9}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|c|}{10} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} \\ \hline
-# \end{tabular}
-# \end{table}
-# """
-
-# Code for filling the schema above
-# for i in 1:10
-#     println(join([
-#         # the very first cell in each row contains the description
-#         "\\multicolumn{1}{|c|}{$(heights[i]), $(modal_heights[i])}",
-#         "&", "\\multicolumn{1}{c|}{$(results[i,1,1,4])}",
-#         "&", "\\multicolumn{1}{c|}{$(results[i,1,2,4])}",
-#         "&", "$(results[i,1,3,4])",
-#         "&", "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
-#         "&", "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
-#         "&", "$(results[i,2,3,3])",
-#         "&", "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
-#         "&", "\\multicolumn{1}{c|}{$(results[i,3,2,3])}",
-#         "&", "$(results[i,3,3,3]) \\\\ \\hline"
-#     ], " "))
-# end
