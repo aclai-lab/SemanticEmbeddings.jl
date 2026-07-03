@@ -163,3 +163,35 @@ end
 
 serialize(joinpath("data", "similarity_variances_$(timestamp_now()).jls"), results)
 
+
+# LaTeX schema
+"""
+% Please add the following required packages to your document preamble:
+% \usepackage{multirow}
+\begin{table}[]
+\begin{tabular}{|c|ccc|}
+\hline
+\multirow{2}{*}{$L,D$} & \multicolumn{3}{c|}{Similarity}                                                             \\ \cline{2-4} 
+                        & \multicolumn{1}{c|}{$\sigma_1=0.6$} & \multicolumn{1}{c|}{$\sigma_2=0.65$} & $\sigma_3=0.7$ \\ \hline
+1                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+2                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+3                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+4                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+5                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+6                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+7                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+8                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+9                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
+\end{tabular}
+\end{table}
+"""
+
+for i in 1:10
+    println(join([
+        # the very first cell in each row contains the description
+        "\\multicolumn{1}{|c|}{$(heights[i]), $(modal_heights[i])}",
+        "&", "\\multicolumn{1}{c|}{$(round.(results[i,1], digits=3))}",
+        "&", "\\multicolumn{1}{c|}{$(round.(results[i,2], digits=3))}",
+        "&", "$(round.(results[i,3], digits=3)) \\\\ \\hline",
+    ], " "))
+end
