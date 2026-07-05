@@ -11,6 +11,7 @@ using Serialization
 using SoleLogics
 using SoleReasoners
 
+include("utilities/models.jl")
 include("utilities/similarities.jl")
 
 # see https://carlobaldassi.github.io/ArgParse.jl/latest/
@@ -19,41 +20,49 @@ function parse_commandline()
 
     ArgParse.@add_arg_table settings begin
         "--worlds", "-N"
-        help = "Maximum number of worlds in each Kripke model"
+        help = "Maximum number of worlds in each Kripke model."
         arg_type = Int
         default = 30
+
         "--modaldepth", "-D"
-        help = "Maximum modal depth of each formula"
+        help = "Maximum modal depth of each formula."
         arg_type = Int
         default = 10
+
         "--height", "-H"
-        help = "Maximum height of each formula"
+        help = "Maximum height of each formula."
         arg_type = Int
         default = 20
+
         "--size", "-n"
-        help = "Dimension of the transformation base"
+        help = "Dimension of the transformation base."
         arg_type = Int
         default = 1000
+
         "--simthreshold", "-t"
-        help = "Similarity threshold"
+        help = "Similarity threshold."
         arg_type = Float64
         default = 0.99
+
         "--simmeasure", "-s"
         help =
             "Similarity measure; value can be cosine, manhattan, euclid, " *
-            "hamming, jaccard, sorensendice, bhattacharyya"
+            "hamming, jaccard, sorensendice, bhattacharyya."
         arg_type = Symbol
         default = :cosine
+
         "--maxiters", "-m"
-        help = "Maximum number of iterations for generating a model/formula"
+        help = "Maximum number of iterations for generating a model/formula."
         arg_type = Int
         default = 1000
-        "--logic", "-l"
-        help = "Sistema logico"
-        arg_type = String
-        default = "K"
+
+        "--system", "-l"
+        help = "Logical system; value con be K, T, S4, K4, B, D, S5."
+        arg_type = Symbol
+        default = :K
+
         "--rng", "-r"
-        help = "RNG Seed"
+        help = "RNG Seed."
         arg_type = Int
         default = 1604
     end
@@ -70,17 +79,6 @@ to the first row that is similar to some other row; return nothing otherwise.
 function _redundant_rows(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
 ) where {SimilarityMeasure<:Function}
-    # old version, slow but correct
-    # for i in 1:(k - 1)
-    #     current_row = A[i, 1:k]
-    #     for j in (i + 1):k
-    #         target_row = A[j, 1:k]
-    #         if σ_measure(current_row, target_row) >= σ_threshold
-    #             return j
-    #         end
-    #     end
-    # end
-    
     # faster and correct version (this is not obvious!)
     target_row = A[k, 1:k]
 
@@ -104,17 +102,6 @@ return nothing otherwise.
 function _redundant_cols(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
 ) where {SimilarityMeasure<:Function}
-    # old version, slow but correct
-    # for i in 1:(k - 1)
-    #     current_col = A[1:k, i]
-    #     for j in (i + 1):k
-    #         target_col = A[1:k, j]
-    #         if σ_measure(current_col, target_col) >= σ_threshold
-    #             return j
-    #         end
-    #     end
-    # end
-
     # faster and correct version (this is not obvious!)
     target_col = A[1:k, k]
 
@@ -208,7 +195,8 @@ function create_adversarial_embedding(
     n::Int, # embedding cardinality
     MAX_ITERATIONS::Int, # maximum number of iterations
     σ_measure::SimilarityMeasure, # function
-    σ_threshold::Float64; # similarity threshold
+    σ_threshold::Float64, # similarity threshold
+    system::Symbol; # logical system
     rng::AbstractRNG,
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
@@ -236,10 +224,22 @@ function create_adversarial_embedding(
 
     # AddModel and AddFormula of pseudocode
     # note: the "add" is misleading here, since we are not adding but returning
-    add_model = () -> begin
-        _nedges = rand(rng, _nedges_min:_nedges_max)
-        randmodel(rng, N, _nedges, AP, [⊤, ⊥])
-    end
+    add_model =
+        () -> begin
+            _nedges = rand(rng, _nedges_min:_nedges_max)
+            randmodel(
+                rng,
+                N,
+                _nedges,
+                AP,
+                [⊤, ⊥],
+                system;
+                # these should always be fixed to these values;
+                # there is no sense in generating non-reachable worlds
+                enforce_reachability=true,
+                reachable_from=name(ROOT_WORLD),
+            )
+        end
     add_formula =
         () -> randformula(
             rng,
@@ -319,8 +319,15 @@ function create_adversarial_embedding(
                 F,
                 A,
                 iterations_at_k;
-                name="n_$(k)_smeasure_$(string(σ_measure))_" *
-                     "sthreshold_$(Int(σ_threshold*1000))",
+                name=join(
+                    [
+                        "system_$(system)",
+                        "n_$(k)",
+                        "smeasure_$(string(σ_measure))",
+                        "sthreshold_$(Int(σ_threshold*1000))",
+                    ],
+                    "_",
+                ),
                 outdir=joinpath("data", "transformation_base"),
             )
         end
@@ -349,9 +356,11 @@ n = settings["size"]                    # max dimension of embeddings
 
 σ_threshold = settings["simthreshold"]  # similarity threshold
 σ_id = settings["simmeasure"]           # similarity measure, as a Symbol
-σ_measure = similarity(Val(σ_id))     # similarity measure
+σ_measure = similarity(Val(σ_id))       # similarity measure
 
 MAX_ITERATIONS = settings["maxiters"]   # iterations after which you give up
+
+system = settings["system"]             # logical system
 
 rng_int = settings["rng"]
 Random.seed!(rng_int)
@@ -359,7 +368,7 @@ rng = Random.GLOBAL_RNG
 
 #! format: off
 E, F, A, iterations = create_adversarial_embedding(
-    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, 
+    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, system,
 
     # these are exactly what you think
     rng=rng,

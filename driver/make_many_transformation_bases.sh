@@ -13,26 +13,30 @@
 SIMILARITY_MEASURES=(cosine manhattan euclid hamming jaccard sorensendice bhattacharyya)
 SIMILARITY_THRESHOLDS=(0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
 
+# SYSTEMS=(K T S4 K4 B D S5)
+SYSTEMS=(K T S4 S5)
+
 logfolder="logs/transformation_base"
 mkdir -p ${logfolder}
 
-for measure in "${SIMILARITY_MEASURES[@]}"; do
-    for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
-        echo "Base for similarity measure=$measure and threshold sigma=$threshold"
+for system in "${SYSTEMS[@]}"; do
+    for measure in "${SIMILARITY_MEASURES[@]}"; do
+        for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
+            echo "Base for similarity measure=$measure and threshold sigma=$threshold; system is $system."
 
-        # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log
-        logfile="${logfolder}/transformation_base_smeasure_${measure}_sthreshold_${threshold}.log"
+            # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log
+            logfile="${logfolder}/transformation_base_system_${system}_smeasure_${measure}_sthreshold_${threshold}.log"
 
-        julia --project=. src/make_transformation_base.jl \
-            --worlds 30 \
-            --modaldepth 10 \
-            --height 20 \
-            --size 1000 \
-            --simmeasure "${measure}" \
-            --simthreshold "${threshold}" \
-            --maxiters 1000 \
-            --logic K \
-            --rng 1604 >"$logfile" 2>&1 &
+            julia --project=. src/make_transformation_base.jl \
+                --worlds 30 \
+                --modaldepth 10 \
+                --height 20 \
+                --size 1000 \
+                --simmeasure "${measure}" \
+                --simthreshold "${threshold}" \
+                --maxiters 1000 \
+                --system "${system}" \
+                --rng 1604 >"$logfile" 2>&1 &
+        done
     done
 done
-

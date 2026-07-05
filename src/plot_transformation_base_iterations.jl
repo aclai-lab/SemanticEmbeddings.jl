@@ -56,6 +56,11 @@ function parse_commandline()
         help = "Transformation base size"
         arg_type = Int
         default = 1000
+
+        "--system", "-l"
+        help = "Logical system; value con be K, T, S4, K4, B, D, S5."
+        arg_type = Symbol
+        default = :K
     end
 
     return parse_args(settings)
@@ -82,6 +87,8 @@ SIM_MEASURE = settings["sim_measure"]
 
 N = settings["size"]
 
+system = settings["system"]
+
 # filled in the next if-else
 SIM_RANGE = nothing
 
@@ -101,7 +108,17 @@ data_dir = joinpath("data", "transformation_base")
 iterations_matrix = zeros(Int, SIM_LENGTH, N)
 
 for (i, σ) in enumerate(SIM_RANGE)
-    filename = "n_$(N)_smeasure_$(SIM_MEASURE)_similarity_sthreshold_$(Int(σ*1000))"
+    filename = join(
+        [
+            "system_$(system)",
+            "n_$(N)",
+            "smeasure_$(string(SIM_MEASURE))",
+            "sthreshold_$(Int(σ*1000))",
+        ],
+        "_",
+    )
+
+    # filename = "n_$(N)_smeasure_$(SIM_MEASURE)_similarity_sthreshold_$(Int(σ*1000))"
     fullpath = joinpath(data_dir, "adv_iterations_" * filename * ".jls")
 
     println("Loading $(fullpath)")
