@@ -25,7 +25,7 @@ for measure in "${SIMILARITY_MEASURES[@]}"; do
             echo "Base for similarity measure=$measure and threshold sigma=$threshold"
 
             # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log
-            logfile="${logfolder}/transformation_base_smeasure_${measure}_sthreshold_${threshold}.log"
+            logfile="${logfolder}/transformation_base_system_${system}_smeasure_${measure}_sthreshold_${threshold}.log"
 
             julia --project=. src/make_transformation_base.jl \
                 --worlds 30 \
