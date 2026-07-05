@@ -73,8 +73,7 @@ end
 """
 Subroutine of [`redundant`](@ref).
 
-Consider all the ordered pair of rows in `A` and return a index corresponding
-to the first row that is similar to some other row; return nothing otherwise.
+If the `k`-th row is redundant, return `k`. Return `nothing` otherwise.
 """
 function _redundant_rows(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
@@ -95,9 +94,7 @@ end
 """
 Subroutine of [`redundant`](@ref).
 
-Consider all the ordered pair of columns in `A` and return a index 
-corresponding to the first row that is similar to some other row; 
-return nothing otherwise.
+If the `k`-th column is redundant, return `k`. Return `nothing` otherwise.
 """
 function _redundant_cols(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
@@ -153,6 +150,8 @@ function eval!(
     return A[k, k] = check(F[k], E[k], ROOT_WORLD)
 end
 
+function preamble_heuristics() end
+
 # the caller can do something like 
 # serialize_embedding(...; name="n_$(n)_s_$(round(Int,σ_threshold*100))")
 # but, maybe, round is not suitable because 0.999 becomes 100
@@ -201,7 +200,8 @@ function create_adversarial_embedding(
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
     rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
-    save_at_n::Vector{Int}=collect(100:100:1000),
+    save_at_n::Vector{Int}=collect(100:100:1000), # serialize a checkpoint here
+
 ) where {SimilarityMeasure<:Function}
     # iterations for each model/formula generation;
     # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
@@ -381,3 +381,57 @@ E, F, A, iterations = create_adversarial_embedding(
     save_at_n=collect(100:100:n),
 )
 #! format: on
+
+################################################################################
+# "Preamble heuristic"
+#
+# The following is a dump of code that could be injected in 
+# `create_adversarial_embedding`: you create a full matrix of 0 and 1s of
+# a certain size, and hope it is good (does not contain similar cols/rows).
+#
+# If it is not the case... there is no easy way to correct the structure easily,
+# but, at the same time, you cannot afford to build everything incrementally 
+# from k=1 because, sometimes, it is impossible to afford low similarities
+# (e.g., in a 5x5 matrix with certain σ-thresholds).
+#
+# If you want, you can use this; if you do, also put these kwargs in 
+# `create_adversarial_embedding`:
+# preamble_size::Integer=10,
+# PREAMBLE_MAX_ITERATIONS::Integer=1000,
+#
+# ##############################################################################
+#
+# # it might be the case that a generation step fails because it is 
+# # trivially impossible (e.g., you are trying to fill a cube with certain 
+# # vectors keeping a certain angular distance, but there is no space)
+# preamble_flag = false
+# preamble_trials = PREAMBLE_MAX_ITERATIONS
+# while !preamble_flag && preamble_trials > 0
+#     # try to do a preamble_size X preamble_size matrix
+#     while k < preamble_size
+#         k += 1
+#         E[k] = new_model()
+#         F[k] = new_formula()
+#         eval!(A, E, F, k; ROOT_WORLD=ROOT_WORLD)
+#     end
+#
+#     # hope it is good
+#     redundant_formula_idx, redundant_model_idx = redundant(
+#         A, σ_measure, σ_threshold, k
+#     )
+#
+#     # if it is, keep it; otherwise, repeat the process (with max reps)
+#     if isnothing(redundant_formula_idx) && isnothing(redundant_model_idx)
+#         println("Preamble generation: success; k=$k")
+#         preamble_flag = true
+#     else
+#         println(
+#             "Preamble generation: failure - " *
+#             "Remaining attempts: $preamble_trials " * 
+#             "(there are $(unique_rows(A[1:k, 1:k])) unique rows)"
+#         )
+#         preamble_flag = false
+#         preamble_trials -= 1
+#         k = 1
+#     end
+# end
