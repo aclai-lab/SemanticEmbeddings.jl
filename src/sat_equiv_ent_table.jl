@@ -20,17 +20,17 @@ data_dir = joinpath("data", "transformation_base")
 
 models_sigma_60 = deserialize(
     joinpath(
-        data_dir, "adv_emb_n_1000_smeasure_cosine_similarity_sthreshold_600.jls"
+        data_dir, "adv_emb_system_K_n_1000_smeasure_cosine_similarity_sthreshold_600.jls"
     ),
 )
 models_sigma_65 = deserialize(
     joinpath(
-        data_dir, "adv_emb_n_1000_smeasure_cosine_similarity_sthreshold_650.jls"
+        data_dir, "adv_emb_system_K_n_1000_smeasure_cosine_similarity_sthreshold_650.jls"
     ),
 )
 models_sigma_70 = deserialize(
     joinpath(
-        data_dir, "adv_emb_n_1000_smeasure_cosine_similarity_sthreshold_700.jls"
+        data_dir, "adv_emb_system_K_n_1000_smeasure_cosine_similarity_sthreshold_700.jls"
     ),
 )
 
