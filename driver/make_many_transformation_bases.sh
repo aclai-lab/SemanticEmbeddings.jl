@@ -22,7 +22,7 @@ mkdir -p ${logfolder}
 for measure in "${SIMILARITY_MEASURES[@]}"; do
     for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
         for system in "${SYSTEMS[@]}"; do
-            echo "Base for similarity measure=$measure and threshold sigma=$threshold"
+            echo "Base for similarity measure=$measure and threshold sigma=$threshold; system is $system."
 
             # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log
             logfile="${logfolder}/transformation_base_system_${system}_smeasure_${measure}_sthreshold_${threshold}.log"
