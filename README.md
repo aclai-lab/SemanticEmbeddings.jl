@@ -37,10 +37,11 @@ all the similarities between $0.6$ and $0.99$ with a step of $0.05$ (the last
 step is rounded down from $1.0$).
 
 The folder `data/transformation_base` is created and filled with binary files 
-shaped similarly to `adv_matrix_n_1000_smeasure_cosine_similarity_650.jls`.
+shaped similarly to `adv_matrix_system_K_n_1000_smeasure_cosine_similarity_650.jls`.
 
 The mentioned example indicates a boolean matrix having `n` rows and `n` models,
-obtained by considering the cosine similarity with a threshold of `0.65`.
+obtained by considering the cosine similarity with a threshold of `0.65` (and 
+the logical system leveraged is `K`).
 
 Similar file names can be leveraged for loading the exact generated formulae
 (`adv_form`), models (`adv_emb`) or the number of generative trials at each step 
@@ -55,11 +56,12 @@ julia --project=. -i src/plot_transformation_base_iterations.jl \
     --sim_step 0.05 \
     --sim_measure cosine \
     --size 1000
+    --system K
 ```
 
 to generate the cumulative sum of trials for each 
-`adv_iterations_n_1000_cosine_similarity_X.jls`, with `X` between $0.6$ and 
-$0.99$ and a step of $0.05$.
+`adv_iterations_system_K_n_1000_cosine_similarity_X.jls`, with `X` 
+between $0.6$ and $0.99$ and a step of $0.05$.
 
 Finally, create the final table by running:
 
