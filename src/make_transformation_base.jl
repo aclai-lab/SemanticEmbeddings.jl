@@ -1,5 +1,5 @@
 # Usage: 
-# julia --project=. src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 1000 --simthreshold 0.99 --simmeasure cosine --maxiters 1000 --logic K --rng 1604
+# julia --project=. src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 150 --simthreshold 0.55 --simmeasure cosine --maxiters 1000 --system K --rng 1604
 
 using ArgParse
 using StatsBase
@@ -201,7 +201,7 @@ function create_adversarial_embedding(
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
     rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
-    save_at_n::Vector{Int}=collect(10:10:200),
+    save_at_n::Vector{Int}=collect(100:100:1000),
 ) where {SimilarityMeasure<:Function}
     # iterations for each model/formula generation;
     # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
@@ -224,7 +224,7 @@ function create_adversarial_embedding(
 
     # AddModel and AddFormula of pseudocode
     # note: the "add" is misleading here, since we are not adding but returning
-    add_model =
+    new_model =
         () -> begin
             _nedges = rand(rng, _nedges_min:_nedges_max)
             randmodel(
@@ -240,7 +240,7 @@ function create_adversarial_embedding(
                 reachable_from=name(ROOT_WORLD),
             )
         end
-    add_formula =
+    new_formula =
         () -> randformula(
             rng,
             H,
@@ -256,8 +256,8 @@ function create_adversarial_embedding(
     unique_cols = X -> length(unique(eachcol(X)))
 
     k = 1
-    E[k] = add_model()
-    F[k] = add_formula()
+    E[k] = new_model()
+    F[k] = new_formula()
     A[k, k] = check(F[k], E[k], ROOT_WORLD) # just a check on a 1x1 matrix
 
     # main cycle
@@ -268,8 +268,8 @@ function create_adversarial_embedding(
 
         # after this assignemnt E[1:(k-1)] are the old models (same for F)
         k += 1
-        E[k] = add_model()
-        F[k] = add_formula()
+        E[k] = new_model()
+        F[k] = new_formula()
 
         eval!(A, E, F, k; ROOT_WORLD=ROOT_WORLD)
 
@@ -283,7 +283,7 @@ function create_adversarial_embedding(
             isnothing(redundant_model_idx) && isnothing(redundant_formula_idx)
         )
             if !isnothing(redundant_formula_idx)
-                F[redundant_formula_idx] = add_formula()
+                F[redundant_formula_idx] = new_formula()
                 A[redundant_formula_idx, 1:k] = map(
                     model -> check(F[redundant_formula_idx], model, ROOT_WORLD),
                     E[1:k],
@@ -291,7 +291,7 @@ function create_adversarial_embedding(
             end
 
             if !isnothing(redundant_model_idx)
-                E[redundant_model_idx] = add_model()
+                E[redundant_model_idx] = new_model()
                 A[1:k, redundant_model_idx] = map(
                     formula ->
                         check(formula, E[redundant_model_idx], ROOT_WORLD),
