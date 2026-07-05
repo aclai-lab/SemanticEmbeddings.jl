@@ -52,8 +52,6 @@ end
 
 """
 Manhattan similarity between bitstrings.
-
-TODO: normalize distance, and then return 1 - normalized_distance.
 """
 function manhattan_similarity(a::Vector{Bool}, b::Vector{Bool})
     distance = zero(Int)
@@ -64,13 +62,12 @@ function manhattan_similarity(a::Vector{Bool}, b::Vector{Bool})
         distance += a[i] != b[i]
     end
 
+    distance = distance / length(a) # normalized distance
     return 1 / (1 + distance)
 end
 
 """
 Euclid similarity between bitstrings.
-
-TODO: normalize distance, and then return 1 - normalized_distance.
 """
 function euclid_similarity(a::Vector{Bool}, b::Vector{Bool})
     distance = zero(Int)
@@ -81,6 +78,7 @@ function euclid_similarity(a::Vector{Bool}, b::Vector{Bool})
         distance += a[i] != b[i]
     end
 
+    distance = distance / length(a) # normalized distance
     return 1 / (1 + sqrt(distance))
 end
 
@@ -88,8 +86,6 @@ end
 Hamming similarity between bitstrings.
 
 See [Wikipedia](https://en.wikipedia.org/wiki/Hamming_distance).
-
-TODO: normalize distance, and then return 1 - normalized_distance.
 """
 function hamming_similarity(a::Vector{Bool}, b::Vector{Bool})
     distance = zero(Int64)
@@ -98,6 +94,7 @@ function hamming_similarity(a::Vector{Bool}, b::Vector{Bool})
         distance += a[i] != b[i]
     end
 
+    distance = distance / length(a)
     return 1 / (1 + distance)
 end
 
