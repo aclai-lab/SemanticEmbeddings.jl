@@ -19,9 +19,9 @@ SYSTEMS=(K T S4 S5)
 logfolder="logs/transformation_base"
 mkdir -p ${logfolder}
 
-for measure in "${SIMILARITY_MEASURES[@]}"; do
-    for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
-        for system in "${SYSTEMS[@]}"; do
+for system in "${SYSTEMS[@]}"; do
+    for measure in "${SIMILARITY_MEASURES[@]}"; do
+        for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
             echo "Base for similarity measure=$measure and threshold sigma=$threshold; system is $system."
 
             # the 2>&1 below forwards the file descriptor for stderr, to stdout/this log
