@@ -59,7 +59,7 @@ function parse_commandline()
         "--system", "-l"
         help = "Logical system; value con be K, T, S4, K4, B, D, S5."
         arg_type = Symbol
-        default = "K"
+        default = :K
 
         "--rng", "-r"
         help = "RNG Seed."
