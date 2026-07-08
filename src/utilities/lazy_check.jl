@@ -46,10 +46,10 @@ function check(
     function _setformula!(
         memo_structure::AbstractDict{<:Formula,<:Vector{<:Int}},
         φ::Formula,
-        idx,
+        w,
         val
     )
-        memo_structure[tree(φ)][idx] = val
+        memo_structure[tree(φ)][w.name] = val
     end
 
     function _check(
@@ -59,92 +59,124 @@ function check(
         memo::AbstractDict{<:Formula,<:Vector{<:Int}}
     )
         if φ isa SyntaxLeaf
-            _setformula!(memo, φ, wi.name, istop(interpret(φ, i, wi)))
+            _setformula!(memo, φ, w, istop(interpret(φ, i, w)))
         elseif token(φ) isa NamedConnective{:¬}
             φ1 = φ.children[1]
             if !_hasformula(memo, φ1)
-                _initformula!(memo, φ1, nworlds(frame(i)))
+                _initformula!(memo, φ1, nworlds(i))
             end
             if _readformula(memo, φ1)[w.name] == -1
                 _check(φ1, i, w, memo)
             end
             if _readformula(memo, φ1)[w.name] == 1
-                _setformula!(memo, φ, wi.name, 0)
+                _setformula!(memo, φ, w, 0)
             else
-                _setformula!(memo, φ, wi.name, 1)
+                _setformula!(memo, φ, w, 1)
             end 
         elseif token(φ) isa NamedConnective{:∨}
             φ1, φ2 = φ.children
             if !_hasformula(memo, φ1)
-                _initformula!(memo, φ1, nworlds(frame(i)))
+                _initformula!(memo, φ1, nworlds(i))
             end
             if _readformula(memo, φ1)[w.name] == -1
                 _check(φ1, i, w, memo)
             end
             if _readformula(memo, φ1)[w.name] == 1
-                _setformula!(memo, φ, wi.name, 1)
+                _setformula!(memo, φ, w, 1)
             else
                 if !_hasformula(memo, φ2)
-                    _initformula!(memo, φ2, nworlds(frame(i)))
+                    _initformula!(memo, φ2, nworlds(i))
                 end
                 if _readformula(memo, φ2)[w.name] == -1
                     _check(φ2, i, w, memo)
                 end
-                _setformula!(memo, φ, wi.name, _readformula(memo, φ2)[w.name])
+                _setformula!(memo, φ, w, _readformula(memo, φ2)[w.name])
             end
         elseif token(φ) isa NamedConnective{:∧}
             φ1, φ2 = φ.children
             if !_hasformula(memo, φ1)
-                _initformula!(memo, φ1, nworlds(frame(i)))
+                _initformula!(memo, φ1, nworlds(i))
             end
             if _readformula(memo, φ1)[w.name] == -1
                 _check(φ1, i, w, memo)
             end
             if _readformula(memo, φ1)[w.name] == 0
-                _setformula!(memo, φ, wi.name, 0)
+                _setformula!(memo, φ, w, 0)
             else
                 if !_hasformula(memo, φ2)
-                    _initformula!(memo, φ2, nworlds(frame(i)))
+                    _initformula!(memo, φ2, nworlds(i))
                 end
                 if _readformula(memo, φ2)[w.name] == -1
                     _check(φ2, i, w, memo)
                 end
-                _setformula!(memo, φ, wi.name, _readformula(memo, φ2)[w.name])
+                _setformula!(memo, φ, w, _readformula(memo, φ2)[w.name])
             end
         elseif token(φ) isa NamedConnective{:→}
             φ1, φ2 = φ.children
             if !_hasformula(memo, φ1)
-                _initformula!(memo, φ1, nworlds(frame(i)))
+                _initformula!(memo, φ1, nworlds(i))
             end
             if _readformula(memo, φ1)[w.name] == -1
                 _check(φ1, i, w, memo)
             end
             if _readformula(memo, φ1)[w.name] == 0
-                _setformula!(memo, φ, wi.name, 1)
+                _setformula!(memo, φ, w, 1)
             else
                 if !_hasformula(memo, φ2)
-                    _initformula!(memo, φ2, nworlds(frame(i)))
+                    _initformula!(memo, φ2, nworlds(i))
                 end
                 if _readformula(memo, φ2)[w.name] == -1
                     _check(φ2, i, w, memo)
                 end
-                _setformula!(memo, φ, wi.name, _readformula(memo, φ2)[w.name])
-            end              
+                _setformula!(memo, φ, w, _readformula(memo, φ2)[w.name])
+            end
+        elseif token(φ) isa NamedConnective{:◊}
+            φ1 = φ.children[1]
+            if !_hasformula(memo, φ1)
+                _initformula!(memo, φ1, nworlds(i))
+            end
+            for wi in accessibles(i, w)
+                if _readformula(memo, φ1)[wi.name] == -1
+                    _check(φ1, i, wi, memo)
+                end
+                if _readformula(memo, φ1)[wi.name] == 1
+                    _setformula!(memo, φ, w, 1)
+                    break
+                end 
+            end
+            if _readformula(memo, φ)[w.name] == -1
+                _setformula!(memo, φ, w, 0)
+            end
+        elseif token(φ) isa NamedConnective{:□}
+            φ1 = φ.children[1]
+            if !_hasformula(memo, φ1)
+                _initformula!(memo, φ1, nworlds(i))
+            end
+            for wi in accessibles(i, w)
+                if _readformula(memo, φ1)[wi.name] == -1
+                    _check(φ1, i, wi, memo)
+                end
+                if _readformula(memo, φ1)[wi.name] == 0
+                    _setformula!(memo, φ, w, 0)
+                    break
+                end 
+            end
+            if _readformula(memo, φ)[w.name] == -1
+                _setformula!(memo, φ, w, 1)
+            end
         end
     end
 
-    if isnothing(w) || w isa AnyWorld
+    if isnothing(w)
         if !isgrounded(φ)
             error(
                 "Please, specify a world in order to check non-grounded " *
                 "formula: $(syntaxstring(φ))."
             )
         end
-        if nworlds(frame(i)) == 1
-            wi = first(allworlds(frame(i)))
+        if nworlds(i) == 1
+            w = first(allworlds(i))
         end
-    else
-        wi = w
     end
    
     memo = begin
@@ -156,14 +188,27 @@ function check(
     end
 
     if !_hasformula(memo, φ)
-        _initformula!(memo, φ, nworlds(frame(i)))
+        _initformula!(memo, φ, nworlds(i))
     end
-    if _readformula(memo, φ)[wi.name] == -1
-        _check(φ, i, wi, memo)
+
+    if w isa AnyWorld
+        for wi in allworlds(i)
+            if _readformula(memo, φ)[wi.name] == -1
+                _check(φ, i, w, memo)
+            end
+            if _readformula(memo, φ)[wi.name] == 1
+                return true
+            end
+        end
+        return false
     end
-    if _readformula(memo, φ)[wi.name] == 1
+    
+    if _readformula(memo, φ)[w.name] == -1
+        _check(φ, i, w, memo)
+    end
+    if _readformula(memo, φ)[w.name] == 1
         return true
-    elseif _readformula(memo, φ)[wi.name] == 0
+    elseif _readformula(memo, φ)[w.name] == 0
         return false
     end
 end
