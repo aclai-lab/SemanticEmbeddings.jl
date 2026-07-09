@@ -20,12 +20,14 @@ end
 for φ in φs
     for m in ms
         for w in allworlds(m)
-            if check(φ, m, w) != check(LazyCheckAlgorithm(), φ, m, w)
+            # if check(φ, m, w) != check(LazyCheckAlgorithm(), φ, m, w)
+            if check(LazyCheckAlgorithm(), φ, m, w) != check(RandomLazyCheckAlgorithm(), φ, m, w)
                 error("Checks disagreed on formula $φ and model $m at world $w")
             end
         end
     end
 end
 
-display(@benchmark check(rand(φs), m, rand(allworlds(m))) setup=(m=rand(ms)))
+# display(@benchmark check(rand(φs), m, rand(allworlds(m))) setup=(m=rand(ms)))
 display(@benchmark check(LazyCheckAlgorithm(), rand(φs), m, rand(allworlds(m))) setup=(m=rand(ms)))
+display(@benchmark check(RandomLazyCheckAlgorithm(), rand(φs), m, rand(allworlds(m))) setup=(m=rand(ms)))
