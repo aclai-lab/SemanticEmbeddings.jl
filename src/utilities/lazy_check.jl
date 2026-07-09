@@ -8,6 +8,7 @@ import SoleLogics: check
 
 struct LazyCheckAlgorithm <: CheckAlgorithm end
 struct RandomLazyCheckAlgorithm <: CheckAlgorithm end
+struct PessimisticLazyCheckAlgorithm <: CheckAlgorithm end
 
 """
 This is a trial for improving the model checking algorithm provided by 
@@ -218,6 +219,8 @@ end
 """
 This is a trial for improving the model checking algorithm provided by 
 `SoleLogics.jl`.
+
+MAIN IDEA: randomly choose the checking order.
 
 See `src/utils/modal-logic/modal-logic.jl`.
 """
@@ -485,4 +488,316 @@ function check(
     elseif _readformula(memo, φ)[w.name] == 0
         return false
     end
+end
+
+"""
+This is a trial for improving the model checking algorithm provided by 
+`SoleLogics.jl`.
+
+MAIN IDEA: when failing a check, randomly choose if changing expansion branch
+based on a thershold (the algorithm always checks for threshold 1.0 in the end).
+
+See `src/utils/modal-logic/modal-logic.jl`.
+"""
+function check(
+    ::PessimisticLazyCheckAlgorithm,
+    φ::SyntaxTree,
+    i::AbstractKripkeStructure,
+    w::Union{Nothing,AnyWorld,<:AbstractWorld} = nothing;
+    use_memo::Union{Nothing,AbstractDict{<:Formula,<:Vector{<:Int}}} = nothing,
+    rng::Random.AbstractRNG = Xoshiro(666),
+    thresholds::Vector{Float64} = Vector{Float64}() # Default RandomLazyCheckAlgorithm
+)::Bool
+
+    function _hasformula(
+        memo_structure::AbstractDict{<:Formula,<:Vector{<:Int}},
+        φ::Formula
+    )
+        haskey(memo_structure, tree(φ))
+    end
+
+    function _readformula(
+        memo_structure::AbstractDict{<:Formula,<:Vector{<:Int}},
+        φ::Formula
+    )
+        return memo_structure[tree(φ)]
+    end
+
+    function _initformula!(
+        memo_structure::AbstractDict{<:Formula,<:Vector{<:Int}},
+        φ::Formula,
+        nworlds::Int
+    )
+        memo_structure[tree(φ)] = ones(Int, nworlds) .* -1
+    end
+
+    function _setformula!(
+        memo_structure::AbstractDict{<:Formula,<:Vector{<:Int}},
+        φ::Formula,
+        w,
+        val
+    )
+        memo_structure[tree(φ)][w.name] = val
+    end
+
+    function _check(
+        φ::SyntaxTree,
+        i::AbstractKripkeStructure,
+        w::AbstractWorld,
+        memo::AbstractDict{<:Formula,<:Vector{<:Int}},
+        threshold::Float64=1.0
+    )
+        if φ isa SyntaxLeaf
+            _setformula!(memo, φ, w, istop(interpret(φ, i, w)))
+        elseif token(φ) isa NamedConnective{:¬}
+            φ1 = φ.children[1]
+            if !_hasformula(memo, φ1)
+                _initformula!(memo, φ1, nworlds(i))
+            end
+            if _readformula(memo, φ1)[w.name] == -1
+                _check(φ1, i, w, memo, threshold)
+            end
+            # In case _readformula(memo, φ1)[w.name] is still -1, do nothing
+            if _readformula(memo, φ1)[w.name] == 1
+                _setformula!(memo, φ, w, 0)
+            elseif _readformula(memo, φ1)[w.name] == 0
+                _setformula!(memo, φ, w, 1)
+            end 
+        elseif token(φ) isa NamedConnective{:∨}
+            rand(rng, Bool) ? (φ1, φ2) = φ.children : (φ2, φ1) = φ.children
+            if !_hasformula(memo, φ1)
+                _initformula!(memo, φ1, nworlds(i))
+            end
+            if _readformula(memo, φ1)[w.name] == -1
+                _check(φ1, i, w, memo, threshold)
+            end
+            if _readformula(memo, φ1)[w.name] == 1
+                _setformula!(memo, φ, w, 1)
+            # In case _readformula(memo, φ1)[w.name] is still -1, or it is 0, 
+            # randomly decide to check the other branch or not (i.e., keep -1)
+            elseif rand(rng, Float64) <= threshold
+                if !_hasformula(memo, φ2)
+                    _initformula!(memo, φ2, nworlds(i))
+                end
+                if _readformula(memo, φ2)[w.name] == -1
+                    _check(φ2, i, w, memo, threshold)
+                end
+                # In case _readformula(memo, φ2)[w.name] is still -1, do nothing
+                if _readformula(memo, φ2)[w.name] == 1
+                    _setformula!(memo, φ, w, 1)
+                end
+                # In case _readformula(memo, φi)[w.name] are both 0, update to 0
+                if _readformula(memo, φ1)[w.name] == 0 && _readformula(memo, φ2)[w.name] == 0
+                    _setformula!(memo, φ, w, 0)
+                end
+            end
+        elseif token(φ) isa NamedConnective{:∧}
+            rand(rng, Bool) ? (φ1, φ2) = φ.children : (φ2, φ1) = φ.children
+            if !_hasformula(memo, φ1)
+                _initformula!(memo, φ1, nworlds(i))
+            end
+            if _readformula(memo, φ1)[w.name] == -1
+                _check(φ1, i, w, memo, threshold)
+            end
+            if _readformula(memo, φ1)[w.name] == 0
+                _setformula!(memo, φ, w, 0)
+            # In case _readformula(memo, φ1)[w.name] is still -1, or it is 1, 
+            # randomly decide to check the other branch or not (i.e., keep -1)
+            elseif rand(rng, Float64) <= threshold
+                if !_hasformula(memo, φ2)
+                    _initformula!(memo, φ2, nworlds(i))
+                end
+                if _readformula(memo, φ2)[w.name] == -1
+                    _check(φ2, i, w, memo, threshold)
+                end
+                # In case _readformula(memo, φ2)[w.name] is still -1, do nothing
+                if _readformula(memo, φ2)[w.name] == 0
+                    _setformula!(memo, φ, w, 0)
+                end
+                # In case _readformula(memo, φi)[w.name] are both 1, update to 1
+                if _readformula(memo, φ1)[w.name] == 1 && _readformula(memo, φ2)[w.name] == 1
+                    _setformula!(memo, φ, w, 1)
+                end
+            end
+        elseif token(φ) isa NamedConnective{:→}
+            φ1, φ2 = φ.children
+            if rand(rng, Bool)
+                if !_hasformula(memo, φ1)
+                    _initformula!(memo, φ1, nworlds(i))
+                end
+                if _readformula(memo, φ1)[w.name] == -1
+                    _check(φ1, i, w, memo)
+                end
+                if _readformula(memo, φ1)[w.name] == 0
+                    _setformula!(memo, φ, w, 1)
+                # In case _readformula(memo, φ1)[w.name] is still -1, or it is 1, 
+                # randomly decide to check the other branch or not (i.e., keep -1)
+                elseif rand(rng, Float64) <= threshold
+                    if !_hasformula(memo, φ2)
+                        _initformula!(memo, φ2, nworlds(i))
+                    end
+                    if _readformula(memo, φ2)[w.name] == -1
+                        _check(φ2, i, w, memo)
+                    end
+                    # In case _readformula(memo, φ2)[w.name] is still -1, do nothing
+                    if _readformula(memo, φ2)[w.name] == 1
+                        _setformula!(memo, φ, w, 1)
+                    end
+                    # In case _readformula(memo, φ1)[w.name] is 1, and
+                    # _readformula(memo, φ2)[w.name] is 0, update to 0
+                    if _readformula(memo, φ1)[w.name] == 1 && _readformula(memo, φ2)[w.name] == 0
+                        _setformula!(memo, φ, w, 0)
+                    end
+                end
+            else
+                if !_hasformula(memo, φ2)
+                    _initformula!(memo, φ2, nworlds(i))
+                end
+                if _readformula(memo, φ2)[w.name] == -1
+                    _check(φ2, i, w, memo)
+                end
+                if _readformula(memo, φ2)[w.name] == 1
+                    _setformula!(memo, φ, w, 1)
+                # In case _readformula(memo, φ1)[w.name] is still -1, or it is 0, 
+                # randomly decide to check the other branch or not (i.e., keep -1)
+                elseif rand(rng, Float64) <= threshold
+                    if !_hasformula(memo, φ1)
+                        _initformula!(memo, φ1, nworlds(i))
+                    end
+                    if _readformula(memo, φ1)[w.name] == -1
+                        _check(φ1, i, w, memo)
+                    end
+                    if _readformula(memo, φ1)[w.name] == 0
+                        _setformula!(memo, φ, w, 1)
+                    end
+                    # In case _readformula(memo, φ1)[w.name] is 1, and
+                    # _readformula(memo, φ2)[w.name] is 0, update to 0
+                    if _readformula(memo, φ1)[w.name] == 1 && _readformula(memo, φ2)[w.name] == 0
+                        _setformula!(memo, φ, w, 0)
+                    end
+                end
+            end
+        elseif token(φ) isa NamedConnective{:◊}
+            φ1 = φ.children[1]
+            if !_hasformula(memo, φ1)
+                _initformula!(memo, φ1, nworlds(i))
+            end
+            for wi in shuffle(accessibles(i, w))
+                if _readformula(memo, φ1)[wi.name] == -1
+                    _check(φ1, i, wi, memo)
+                end
+                if _readformula(memo, φ1)[wi.name] == 1
+                    _setformula!(memo, φ, w, 1)
+                    break
+                # In case _readformula(memo, φ1)[wi.name] is still -1, or it is 0, 
+                # randomly decide to check other worlds or not (i.e., keep -1)
+                elseif rand(rng, Float64) > threshold
+                    return
+                end 
+            end
+            # If _readformula(memo, φ1)[wi.name] is still -1 for any of the worlds,
+            # I cannot update to 0!
+            for wi in accessibles(i, w)
+                if _readformula(memo, φ1)[wi.name] == -1
+                    return
+                end
+            end
+            # All _readformula(memo, φ1)[wi.name] are 0, I can update to 0
+            if _readformula(memo, φ)[w.name] == -1
+                _setformula!(memo, φ, w, 0)
+            end
+        elseif token(φ) isa NamedConnective{:□}
+            φ1 = φ.children[1]
+            if !_hasformula(memo, φ1)
+                _initformula!(memo, φ1, nworlds(i))
+            end
+            for wi in shuffle(accessibles(i, w))
+                if _readformula(memo, φ1)[wi.name] == -1
+                    _check(φ1, i, wi, memo)
+                end
+                if _readformula(memo, φ1)[wi.name] == 0
+                    _setformula!(memo, φ, w, 0)
+                    break
+                # In case _readformula(memo, φ1)[wi.name] is still -1, or it is 0, 
+                # randomly decide to check other worlds or not (i.e., keep -1)
+                elseif rand(rng, Float64) > threshold
+                    return
+                end 
+            end
+            # If _readformula(memo, φ1)[wi.name] is still -1 for any of the worlds,
+            # I cannot update to 1!
+            for wi in accessibles(i, w)
+                if _readformula(memo, φ1)[wi.name] == -1
+                    return
+                end
+            end
+            # All _readformula(memo, φ1)[wi.name] are 0, I can update to 1
+            if _readformula(memo, φ)[w.name] == -1
+                _setformula!(memo, φ, w, 1)
+            end
+        end
+    end
+
+    if isnothing(w)
+        if !isgrounded(φ)
+            error(
+                "Please, specify a world in order to check non-grounded " *
+                "formula: $(syntaxstring(φ))."
+            )
+        end
+        if nworlds(i) == 1
+            w = first(allworlds(i))
+        end
+    end
+   
+    memo = begin
+        if isnothing(use_memo)
+            ThreadSafeDict{SyntaxTree,Vector{Int}}()
+        else
+            use_memo
+        end
+    end
+
+    if !_hasformula(memo, φ)
+        _initformula!(memo, φ, nworlds(i))
+    end
+
+    if w isa AnyWorld
+        for wi in allworlds(i)
+            for threshold in thresholds
+                if _readformula(memo, φ)[w.name] == 1
+                    return true
+                elseif _readformula(memo, φ)[w.name] == 0
+                    return false
+                end
+                _check(φ, i, w, memo, threshold)                
+            end
+            if _readformula(memo, φ)[wi.name] == -1
+                _check(φ, i, w, memo)
+            end
+            if _readformula(memo, φ)[wi.name] == 1
+                return true
+            end
+        end
+        return false
+    end
+
+    for threshold in thresholds
+        if _readformula(memo, φ)[w.name] == 1
+            return true
+        elseif _readformula(memo, φ)[w.name] == 0
+            return false
+        end
+        _check(φ, i, w, memo, threshold)
+    end
+    if _readformula(memo, φ)[w.name] == -1
+        _check(φ, i, w, memo)
+    end
+    if _readformula(memo, φ)[w.name] == 1
+        return true
+    elseif _readformula(memo, φ)[w.name] == 0
+        return false
+    else
+        error("Unexpected error.")
+    end    
 end
