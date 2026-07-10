@@ -11,6 +11,7 @@ using SoleLogics
 using SoleReasoners
 
 include(joinpath("src", "utilities", "spartacus.jl"))
+include(joinpath("src", "utilities", "lazy_check.jl"))
 
 # number of models in the adversarial embedding
 N = 1000
@@ -197,8 +198,8 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
             for modelsid in 1:3
                 models = idx_to_models[modelsid]
 
-                truth_values_1 = map(m -> check(φ1, m, ROOT_WORLD), models)
-                truth_values_2 = map(m -> check(φ2, m, ROOT_WORLD), models)
+                truth_values_1 = map(m -> check(LazyCheckAlgorithm(), φ1, m, ROOT_WORLD), models)
+                truth_values_2 = map(m -> check(LazyCheckAlgorithm(), φ2, m, ROOT_WORLD), models)
 
                 tp, tn, fp, fn = problem(φ1, φ2, truth_values_1, truth_values_2)
 
@@ -226,25 +227,25 @@ end
 serialize(joinpath("data", "sat_eqv_ent_table_$(timestamp_now()).jls"), results)
 
 # LaTeX table schema for displaying results
-# """
-# \begin{table}[]
-# \begin{tabular}{l|lll|lll|lll|}
-# \cline{2-10}
-# \multicolumn{1}{c|}{}    & \multicolumn{3}{c|}{Satisfiability}                                                            & \multicolumn{3}{c|}{Equivalence}                                                               & \multicolumn{3}{c|}{Entailment}                                                                \\ \cline{2-10} 
-#                          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          \\ \hline
-# \multicolumn{1}{|l|}{1}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{2}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{3}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{4}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{5}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{6}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{7}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{8}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|l|}{9}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-# \multicolumn{1}{|c|}{10} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} \\ \hline
-# \end{tabular}
-# \end{table}
-# """
+#=
+\begin{table}[]
+\begin{tabular}{l|lll|lll|lll|}
+\cline{2-10}
+\multicolumn{1}{c|}{}    & \multicolumn{3}{c|}{Satisfiability}                                                            & \multicolumn{3}{c|}{Equivalence}                                                               & \multicolumn{3}{c|}{Entailment}                                                                \\ \cline{2-10} 
+                         & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          \\ \hline
+\multicolumn{1}{|l|}{1}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{2}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{3}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{4}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{5}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{6}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{7}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{8}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|l|}{9}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
+\multicolumn{1}{|c|}{10} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} \\ \hline
+\end{tabular}
+\end{table}
+=#
 
 # Code for filling the schema above
 for i in 1:10
