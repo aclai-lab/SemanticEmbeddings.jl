@@ -153,7 +153,7 @@ save_png_and_latex(
     p,
     joinpath(
         RESULTS_FOLDER,
-        "transformation_base_creation_grid_smeasure_$(SIM_MEASURE)",
+        "transformation_base_creation_grid_system_$(system)_smeasure_$(SIM_MEASURE)",
     ),
 )
 
@@ -178,7 +178,7 @@ save_png_and_latex(
     p,
     joinpath(
         RESULTS_FOLDER,
-        "transformation_base_creation_cumsum_smoothed_20_smeasure_$(SIM_MEASURE)",
+        "transformation_base_creation_cumsum_smoothed_20_system_$(system)_smeasure_$(SIM_MEASURE)",
     ),
 )
 
@@ -221,6 +221,6 @@ save_png_and_latex(
     p,
     joinpath(
         RESULTS_FOLDER,
-        "transformation_base_creation_cumsum_smoothed_20_smeasure_$(SIM_MEASURE)_crossed",
+        "transformation_base_creation_cumsum_smoothed_20_system_$(system)_smeasure_$(SIM_MEASURE)_crossed",
     ),
 )
