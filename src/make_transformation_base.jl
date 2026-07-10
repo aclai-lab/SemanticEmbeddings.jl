@@ -11,8 +11,9 @@ using Serialization
 using SoleLogics
 using SoleReasoners
 
-include("utilities/models.jl")
-include("utilities/similarities.jl")
+include(joinpath("utilities", "models.jl"))
+include(joinpath("utilities", "similarities.jl"))
+include(joinpath("utilities", "lazy_check.jl"))
 
 # see https://carlobaldassi.github.io/ArgParse.jl/latest/
 function parse_commandline()
@@ -141,13 +142,13 @@ function eval!(
     k;
     ROOT_WORLD=SoleLogics.World(1),
 )
-    A[k, 1:(k - 1)] = map(model -> check(F[k], model, ROOT_WORLD), E[1:(k - 1)])
+    A[k, 1:(k - 1)] = map(model -> check(LazyCheckAlgorithm(), F[k], model, ROOT_WORLD), E[1:(k - 1)])
     # new model for all the old formulae
     A[1:(k - 1), k] = map(
-        formula -> check(formula, E[k], ROOT_WORLD), F[1:(k - 1)]
+        formula -> check(LazyCheckAlgorithm(), formula, E[k], ROOT_WORLD), F[1:(k - 1)]
     )
     # the new intersection value
-    return A[k, k] = check(F[k], E[k], ROOT_WORLD)
+    return A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
 end
 
 function preamble_heuristics() end
@@ -258,7 +259,7 @@ function create_adversarial_embedding(
     k = 1
     E[k] = new_model()
     F[k] = new_formula()
-    A[k, k] = check(F[k], E[k], ROOT_WORLD) # just a check on a 1x1 matrix
+    A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD) # just a check on a 1x1 matrix
 
     # main cycle
     while k < n
@@ -285,7 +286,7 @@ function create_adversarial_embedding(
             if !isnothing(redundant_formula_idx)
                 F[redundant_formula_idx] = new_formula()
                 A[redundant_formula_idx, 1:k] = map(
-                    model -> check(F[redundant_formula_idx], model, ROOT_WORLD),
+                    model -> check(LazyCheckAlgorithm(), F[redundant_formula_idx], model, ROOT_WORLD),
                     E[1:k],
                 )
             end
@@ -294,7 +295,7 @@ function create_adversarial_embedding(
                 E[redundant_model_idx] = new_model()
                 A[1:k, redundant_model_idx] = map(
                     formula ->
-                        check(formula, E[redundant_model_idx], ROOT_WORLD),
+                        check(LazyCheckAlgorithm(), formula, E[redundant_model_idx], ROOT_WORLD),
                     F[1:k],
                 )
             end
