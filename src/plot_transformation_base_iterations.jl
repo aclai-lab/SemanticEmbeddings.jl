@@ -112,7 +112,7 @@ for (i, σ) in enumerate(SIM_RANGE)
         [
             "system_$(system)",
             "n_$(N)",
-            "smeasure_$(string(SIM_MEASURE))",
+            "smeasure_$(string(SIM_MEASURE))_similarity",
             "sthreshold_$(Int(σ*1000))",
         ],
         "_",
