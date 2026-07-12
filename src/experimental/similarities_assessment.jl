@@ -161,11 +161,12 @@ idx_to_models = [models_sigma_60, models_sigma_65, models_sigma_70]
     results[groupid, :] .+= local_acc ./ NFORMULAE
 end
 
-serialize(joinpath("data", "similarity_variances_$(timestamp_now()).jls"), results)
-
+serialize(
+    joinpath("data", "similarity_variances_$(timestamp_now()).jls"), results
+)
 
 # LaTeX schema
-"""
+#=
 % Please add the following required packages to your document preamble:
 % \usepackage{multirow}
 \begin{table}[]
@@ -184,14 +185,22 @@ serialize(joinpath("data", "similarity_variances_$(timestamp_now()).jls"), resul
 9                       & \multicolumn{1}{c|}{}               & \multicolumn{1}{c|}{}                &                \\ \hline
 \end{tabular}
 \end{table}
-"""
+=#
 
 for i in 1:10
-    println(join([
-        # the very first cell in each row contains the description
-        "\\multicolumn{1}{|c|}{$(heights[i]), $(modal_heights[i])}",
-        "&", "\\multicolumn{1}{c|}{$(round.(results[i,1], digits=3))}",
-        "&", "\\multicolumn{1}{c|}{$(round.(results[i,2], digits=3))}",
-        "&", "$(round.(results[i,3], digits=3)) \\\\ \\hline",
-    ], " "))
+    println(
+        join(
+            [
+                # the very first cell in each row contains the description
+                "\\multicolumn{1}{|c|}{$(heights[i]), $(modal_heights[i])}",
+                "&",
+                "\\multicolumn{1}{c|}{$(round.(results[i,1], digits=3))}",
+                "&",
+                "\\multicolumn{1}{c|}{$(round.(results[i,2], digits=3))}",
+                "&",
+                "$(round.(results[i,3], digits=3)) \\\\ \\hline",
+            ],
+            " ",
+        ),
+    )
 end

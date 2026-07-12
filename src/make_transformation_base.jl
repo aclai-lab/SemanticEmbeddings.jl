@@ -142,10 +142,14 @@ function eval!(
     k;
     ROOT_WORLD=SoleLogics.World(1),
 )
-    A[k, 1:(k - 1)] = map(model -> check(LazyCheckAlgorithm(), F[k], model, ROOT_WORLD), E[1:(k - 1)])
+    A[k, 1:(k - 1)] = map(
+        model -> check(LazyCheckAlgorithm(), F[k], model, ROOT_WORLD),
+        E[1:(k - 1)],
+    )
     # new model for all the old formulae
     A[1:(k - 1), k] = map(
-        formula -> check(LazyCheckAlgorithm(), formula, E[k], ROOT_WORLD), F[1:(k - 1)]
+        formula -> check(LazyCheckAlgorithm(), formula, E[k], ROOT_WORLD),
+        F[1:(k - 1)],
     )
     # the new intersection value
     return A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
@@ -202,7 +206,6 @@ function create_adversarial_embedding(
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
     rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
     save_at_n::Vector{Int}=collect(100:100:1000), # serialize a checkpoint here
-
 ) where {SimilarityMeasure<:Function}
     # iterations for each model/formula generation;
     # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
@@ -286,7 +289,12 @@ function create_adversarial_embedding(
             if !isnothing(redundant_formula_idx)
                 F[redundant_formula_idx] = new_formula()
                 A[redundant_formula_idx, 1:k] = map(
-                    model -> check(LazyCheckAlgorithm(), F[redundant_formula_idx], model, ROOT_WORLD),
+                    model -> check(
+                        LazyCheckAlgorithm(),
+                        F[redundant_formula_idx],
+                        model,
+                        ROOT_WORLD,
+                    ),
                     E[1:k],
                 )
             end
@@ -294,8 +302,12 @@ function create_adversarial_embedding(
             if !isnothing(redundant_model_idx)
                 E[redundant_model_idx] = new_model()
                 A[1:k, redundant_model_idx] = map(
-                    formula ->
-                        check(LazyCheckAlgorithm(), formula, E[redundant_model_idx], ROOT_WORLD),
+                    formula -> check(
+                        LazyCheckAlgorithm(),
+                        formula,
+                        E[redundant_model_idx],
+                        ROOT_WORLD,
+                    ),
                     F[1:k],
                 )
             end
@@ -366,73 +378,3 @@ system = settings["system"]             # logical system
 rng_int = settings["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
-
-#! format: off
-E, F, A, iterations = create_adversarial_embedding(
-    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, system,
-
-    # these are exactly what you think
-    rng=rng,
-    ROOT_WORLD=ROOT_WORLD,
-
-    # use this to return multiple arguments
-    rich_return=true,
-
-    # a screenshot of the program is serialized in these runs
-    save_at_n=collect(100:100:n),
-)
-#! format: on
-
-################################################################################
-# "Preamble heuristic"
-#
-# The following is a dump of code that could be injected in 
-# `create_adversarial_embedding`: you create a full matrix of 0 and 1s of
-# a certain size, and hope it is good (does not contain similar cols/rows).
-#
-# If it is not the case... there is no easy way to correct the structure easily,
-# but, at the same time, you cannot afford to build everything incrementally 
-# from k=1 because, sometimes, it is impossible to afford low similarities
-# (e.g., in a 5x5 matrix with certain σ-thresholds).
-#
-# If you want, you can use this; if you do, also put these kwargs in 
-# `create_adversarial_embedding`:
-# preamble_size::Integer=10,
-# PREAMBLE_MAX_ITERATIONS::Integer=1000,
-#
-# ##############################################################################
-#
-# # it might be the case that a generation step fails because it is 
-# # trivially impossible (e.g., you are trying to fill a cube with certain 
-# # vectors keeping a certain angular distance, but there is no space)
-# preamble_flag = false
-# preamble_trials = PREAMBLE_MAX_ITERATIONS
-# while !preamble_flag && preamble_trials > 0
-#     # try to do a preamble_size X preamble_size matrix
-#     while k < preamble_size
-#         k += 1
-#         E[k] = new_model()
-#         F[k] = new_formula()
-#         eval!(A, E, F, k; ROOT_WORLD=ROOT_WORLD)
-#     end
-#
-#     # hope it is good
-#     redundant_formula_idx, redundant_model_idx = redundant(
-#         A, σ_measure, σ_threshold, k
-#     )
-#
-#     # if it is, keep it; otherwise, repeat the process (with max reps)
-#     if isnothing(redundant_formula_idx) && isnothing(redundant_model_idx)
-#         println("Preamble generation: success; k=$k")
-#         preamble_flag = true
-#     else
-#         println(
-#             "Preamble generation: failure - " *
-#             "Remaining attempts: $preamble_trials " * 
-#             "(there are $(unique_rows(A[1:k, 1:k])) unique rows)"
-#         )
-#         preamble_flag = false
-#         preamble_trials -= 1
-#         k = 1
-#     end
-# end

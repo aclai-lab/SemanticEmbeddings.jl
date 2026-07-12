@@ -18,10 +18,7 @@ ROOT_WORLD=SoleLogics.World(1)
 #     any(map(m -> check(LazyCheckAlgorithm(), φ, m, ROOT_WORLD), e))
 # end
 
-function sat(
-    φ::SyntaxTree,
-    e::Vector{KripkeStructure}
-)
+function sat(φ::SyntaxTree, e::Vector{KripkeStructure})
     for m in e
         check(LazyCheckAlgorithm(), φ, m, ROOT_WORLD) && return true
     end
@@ -29,7 +26,7 @@ function sat(
 end
 
 rng = Xoshiro(666)
-Σ = Atom.(["p","q","r","s","t"])
+Σ = Atom.(["p", "q", "r", "s", "t"])
 os = Vector{Connective}([∧, ∨, →, ¬, ◊, □])
 
 aot = vcat(Σ, [⊤, ⊥])
@@ -37,7 +34,7 @@ aotpicker = (rng)->StatsBase.sample(rng, aot, StatsBase.uweights(length(aot)))
 
 ms = Vector{KripkeStructure}()
 for i in 1:nms
-    push!(ms, randmodel(rng, 30, rand((1:870)), Σ, [⊤,⊥]))
+    push!(ms, randmodel(rng, 30, rand((1:870)), Σ, [⊤, ⊥]))
 end
 
 tot_tp = 0
@@ -61,10 +58,10 @@ for h in minh:maxh
             rng,
             h,
             Σ,
-            os,
-            opweights = StatsBase.uweights(length(os)),
-            basecase = aotpicker,
-            mode = :exactheight
+            os;
+            opweights=StatsBase.uweights(length(os)),
+            basecase=aotpicker,
+            mode=:exactheight,
         )
         t0 = time_ns()
         re = sat(φ, ms)
@@ -90,13 +87,13 @@ for h in minh:maxh
     global tot_fp += fp
     global tot_tn += tn
     global tot_fn += fn
-    global tot_te[h-minh+1] += te
-    global tot_ts[h-minh+1] += ts
+    global tot_te[h - minh + 1] += te
+    global tot_ts[h - minh + 1] += ts
     println("TP: $tp\tFP: $fp\tTN: $tn\tFN: $fn")
     println("Embdegging avg. time: $(te/nφ) ns")
     println("Spartacus avg. time: $(ts/nφ) ns")
-    tot_te[h-minh+1] = te/nφ
-    tot_ts[h-minh+1] = ts/nφ
+    tot_te[h - minh + 1] = te/nφ
+    tot_ts[h - minh + 1] = ts/nφ
 end
 println("\nRESULTS:")
 println("TP: $tot_tp\tFP: $tot_fp\tTN: $tot_tn\tFN: $tot_fn")

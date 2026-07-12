@@ -19,6 +19,7 @@ using SoleLogics
 using SoleReasoners
 
 include(joinpath("utilities", "spartacus.jl"))
+include(joinpath("utilities", "similarities.jl"))
 include(joinpath("utilities", "lazy_check.jl"))
 
 function parse_commandline()
@@ -281,11 +282,6 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
 
                 tp, tn, fp, fn = problem(φ1, φ2, truth_values_1, truth_values_2)
 
-                println(
-                    "Returning from: groupid: $(groupid), k-th formula: $(k), problemid: $(problemid), modelsisd: $(modelsid)",
-                )
-                flush(stdout)
-
                 local_acc[problemid, modelsid, 1] += tp
                 local_acc[problemid, modelsid, 2] += tn
                 local_acc[problemid, modelsid, 3] += fp
@@ -301,13 +297,65 @@ end
 
 # choose a descriptive name and dump the table
 # after, we are going to also print a latex version of this same table
-resultname = "sat_eqv_ent_table_$(timestamp_now())_" * 
-    "size_$(N)_nformulae_$(nformulae)_" * "system_$(join(systems))_" * 
-    "$(join(simthresholds, "_"))_" * "$(join(simmeasures, "_"))"
+resultname =
+    "sat_eqv_ent_table_$(timestamp_now())_" *
+    "size_$(N)_nformulae_$(nformulae)_" *
+    "system_$(join(systems))_" *
+    "$(join(simthresholds, "_"))_" *
+    "$(join(simmeasures, "_"))"
 
 TABLES_PATH = joinpath("data", "tables")
 mkpath(TABLES_PATH)
 serialize(joinpath(TABLES_PATH, resultname * ".jls"), results)
+
+# EXTRA:
+# Before plotting a human readable (latex) version of the table,
+# we are also going to integrate a special column about similarity variance
+# in each group
+println("Generating N test models...")
+
+test_models = KripkeStructure[]
+for _ in 1:N
+    _nedges = rand(rng, 29:(29*30))
+    AP
+    push!(test_models, randmodel(rng, 30, _nedges, AP, [⊤, ⊥]))
+end
+
+simresults = zeros(Float64, length(groups), length(ITH_MODELS))
+@threads for groupid in eachindex(groups)
+    group = groups[groupid]
+
+    # local accumulator; a triple for each modelsid
+    local_acc = zeros(Float64, 3)
+
+    for k in eachindex(group)
+        φ1, φ2 = group[k]
+
+        for modelsid in 1:length(ITH_MODELS)
+            models = ITH_MODELS[modelsid]
+
+            # we can see the already generated models as a "training" set
+            v1_training = map(model -> check(φ1, model, ROOT_WORLD), models)
+            v2_training = map(model -> check(φ2, model, ROOT_WORLD), models)
+
+            # select the proper similarity function, and compute the similarity
+            # between train and test sets, and look how they differ
+            simfunction = similarity(Val(simmeasures[modelsid]))
+            similarity_training = simfunction(v1_training, v2_training)
+
+            v1_test = map(model -> check(φ1, model, ROOT_WORLD), test_models)
+            v2_test = map(model -> check(φ2, model, ROOT_WORLD), test_models)
+            similarity_test = simfunction(v1_test, v2_test)
+
+            # numerator of the variance formula
+            local_acc[modelsid] += abs(similarity_training - similarity_test)^2
+
+            maybe_report_progress()
+        end
+    end
+
+    simresults[groupid, :] .+= local_acc ./ nformulae
+end
 
 # create the output directory, if it does not exist, and print the schema below
 # this code is not general, but ad-hoc for 3 sigmas
@@ -318,6 +366,20 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
     # println(io, "\\begin{table*}[t!]")
     println(io, "\\begin{tabular}{|c|ccc|ccc|ccc||ccc|}")
     println(io, "\\cline{2-10}")
+    println(io, "\\hline")
+
+    println(
+        io,
+        "\\multirow{2}{*}{\$L,D\$} & \\multicolumn{3}{c|}{Satisfiability} & \\multicolumn{3}{c|}{Equivalence} & \\multicolumn{3}{c||}{Entailment} & \\multicolumn{3}{c|}{Similarity variance} \\\\",
+    )
+
+    println(
+        io,
+        "\\cline{2-13} & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ \\\\",
+    )
+
+    println(io, "\\hline")
+
     for i in 1:length(heights)
         println(
             io,
@@ -344,11 +406,11 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
                     "&",
                     "$(results[i,3,3,3])",
                     "&",
-                    "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
+                    "\\multicolumn{1}{c|}{$(round.(simresults[i,1], digits=3))}",
                     "&",
-                    "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
+                    "\\multicolumn{1}{c|}{$(round.(simresults[i,2], digits=3))}",
                     "&",
-                    "$(results[i,2,3,3]) \\\\ \\hline",
+                    "$(round.(simresults[i,3], digits=3)) \\\\ \\hline",
                 ],
                 " ",
             ),
@@ -357,25 +419,4 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
     println(io, "\\end{tabular}")
     # println(io, "\\end{table*}")
 end
-
-# LaTeX table schema for displaying results
-#=
-\begin{table}[]
-\begin{tabular}{l|lll|lll|lll|}
-\cline{2-10}
-\multicolumn{1}{c|}{}    & \multicolumn{3}{c|}{Satisfiability}                                                            & \multicolumn{3}{c|}{Equivalence}                                                               & \multicolumn{3}{c|}{Entailment}                                                                \\ \cline{2-10} 
-                         & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          & \multicolumn{1}{l|}{$\sigma=0.6$} & \multicolumn{1}{l|}{$\sigma=0.65$} & $\sigma=0.7$          \\ \hline
-\multicolumn{1}{|l|}{1}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{2}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{3}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{4}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{5}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{6}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{7}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{8}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|l|}{9}  & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       & \multicolumn{1}{l|}{}             & \multicolumn{1}{l|}{}              &                       \\ \hline
-\multicolumn{1}{|c|}{10} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} & \multicolumn{1}{c|}{}             & \multicolumn{1}{c|}{}              & \multicolumn{1}{c|}{} \\ \hline
-\end{tabular}
-\end{table}
-=#
 
