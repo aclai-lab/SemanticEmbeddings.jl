@@ -378,3 +378,19 @@ system = settings["system"]             # logical system
 rng_int = settings["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
+
+#! format: off
+E, F, A, iterations = create_adversarial_embedding(
+    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, system,
+
+    # these are exactly what you think
+    rng=rng,
+    ROOT_WORLD=ROOT_WORLD,
+
+    # use this to return multiple arguments
+    rich_return=true,
+
+    # a screenshot of the program is serialized in these runs
+    save_at_n=collect(100:100:n),
+)
+#! format: on
