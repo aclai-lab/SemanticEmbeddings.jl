@@ -1,5 +1,8 @@
 # Example of usage
 # julia --project=. -t16 src/sat_equiv_ent_table.jl --size 1000 --subsize 100 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 500 --rng 1604
+#
+# Lightweight example for testing
+# julia --project=. -i -t16 src/sat_equiv_ent_table.jl --size 1000 --subsize 100 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 50 --rng 1604
 
 using Base.Threads
 
@@ -238,7 +241,7 @@ const total_work = length(groups) * nformulae * 3 * 3
 const done = Atomic{Int}(0)
 
 # delta time at which print 
-const report_every = max(1, total_work ÷ 10000)
+const report_every = max(1, total_work ÷ 100)
 
 function maybe_report_progress()
     # we add one to `done`; atomic_add returns the old value (we adjust with +1)
@@ -293,13 +296,67 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
         end
     end
 
-    println("I am about to add $(local_acc) to groupid: $(groupid)")
-    flush(stdout)
-
     results[groupid, :, :, :] .+= local_acc
 end
 
-serialize(joinpath("data", "sat_eqv_ent_table_$(timestamp_now()).jls"), results)
+# choose a descriptive name and dump the table
+# after, we are going to also print a latex version of this same table
+resultname = "sat_eqv_ent_table_$(timestamp_now())_" * 
+    "size_$(N)_nformulae_$(nformulae)_" * "system_$(join(systems))_" * 
+    "$(join(simthresholds, "_"))_" * "$(join(simmeasures, "_"))"
+
+TABLES_PATH = joinpath("data", "tables")
+mkpath(TABLES_PATH)
+serialize(joinpath(TABLES_PATH, resultname * ".jls"), results)
+
+# create the output directory, if it does not exist, and print the schema below
+# this code is not general, but ad-hoc for 3 sigmas
+OUTPUT_PATH = joinpath("results", "tables")
+mkpath(OUTPUT_PATH)
+
+open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
+    # println(io, "\\begin{table*}[t!]")
+    println(io, "\\begin{tabular}{|c|ccc|ccc|ccc||ccc|}")
+    println(io, "\\cline{2-10}")
+    for i in 1:length(heights)
+        println(
+            io,
+            join(
+                [
+                    # the very first cell in each row contains the description
+                    "\\multicolumn{1}{|c|}{$(heights[i]), $(modal_heights[i])}",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,1,1,4])}",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,1,2,4])}",
+                    "&",
+                    "$(results[i,1,3,4])",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
+                    "&",
+                    "$(results[i,2,3,3])",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,3,2,3])}",
+                    "&",
+                    "$(results[i,3,3,3])",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
+                    "&",
+                    "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
+                    "&",
+                    "$(results[i,2,3,3]) \\\\ \\hline",
+                ],
+                " ",
+            ),
+        )
+    end
+    println(io, "\\end{tabular}")
+    # println(io, "\\end{table*}")
+end
 
 # LaTeX table schema for displaying results
 #=
@@ -322,33 +379,3 @@ serialize(joinpath("data", "sat_eqv_ent_table_$(timestamp_now()).jls"), results)
 \end{table}
 =#
 
-# Code for filling the schema above
-for i in 1:10
-    println(
-        join(
-            [
-                # the very first cell in each row contains the description
-                "\\multicolumn{1}{|c|}{$(heights[i]), $(modal_heights[i])}",
-                "&",
-                "\\multicolumn{1}{c|}{$(results[i,1,1,4])}",
-                "&",
-                "\\multicolumn{1}{c|}{$(results[i,1,2,4])}",
-                "&",
-                "$(results[i,1,3,4])",
-                "&",
-                "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
-                "&",
-                "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
-                "&",
-                "$(results[i,2,3,3])",
-                "&",
-                "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
-                "&",
-                "\\multicolumn{1}{c|}{$(results[i,3,2,3])}",
-                "&",
-                "$(results[i,3,3,3]) \\\\ \\hline",
-            ],
-            " ",
-        ),
-    )
-end
