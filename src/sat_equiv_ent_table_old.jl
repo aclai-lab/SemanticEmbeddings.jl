@@ -1,8 +1,5 @@
 # Example of usage
-# julia --project=. -t16 src/sat_equiv_ent_table.jl --size 1000 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 500 --rng 1604
-#
-# Lightweight example for testing
-# julia --project=. -i -t16 src/sat_equiv_ent_table.jl --size 1000 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 500 --rng 1604
+# julia --project=. -i -t16 src/sat_equiv_ent_table.jl --size 1000 --simthresholds 0.60 0.7 0.8 0.9 --simmeasures cosine cosine cosine cosine --systems K K K K --nformulae 1000 --rng 4383
 
 using Base.Threads
 
@@ -127,7 +124,7 @@ groups = [[] for _ in 1:length(heights)]
 #
 # The first iteration of this code was designed to handle 3 problems and 
 # 3 different thresholds (i.e., hardcoding zeros(Int, length(groups), 3, 3, 4))
-results = zeros(Int64, length(groups), 3, 3, 4)
+results = zeros(Int64, length(groups), 3, length(simmeasures), 4)
 
 # after this loop, `groups` is filled with --noformulae formulae 10 times
 for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
@@ -252,7 +249,7 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
     group = groups[groupid]
 
     # local accumulator for a triple of (problemid, modelsid, tp/tn/fp/fn)
-    local_acc = zeros(Int64, 3, 3, 4)
+    local_acc = zeros(Int64, 3, length(ITH_MODELS), 4)
 
     for k in eachindex(group)
         φ1, φ2 = group[k]
@@ -264,12 +261,12 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
                 models = ITH_MODELS[modelsid]
 
                 truth_values_1 = map(
-                    # m -> check(LazyCheckAlgorithm(), φ1, m, ROOT_WORLD), models
-                    m -> check(φ1, m, ROOT_WORLD), models
+                    m -> check(LazyCheckAlgorithm(), φ1, m, ROOT_WORLD), models
+                    # m -> check(φ1, m, ROOT_WORLD), models
                 )
                 truth_values_2 = map(
-                    # m -> check(LazyCheckAlgorithm(), φ2, m, ROOT_WORLD), models
-                    m -> check(φ2, m, ROOT_WORLD), models
+                    m -> check(LazyCheckAlgorithm(), φ2, m, ROOT_WORLD), models
+                    # m -> check(φ2, m, ROOT_WORLD), models
                 )
 
                 tp, tn, fp, fn = problem(φ1, φ2, truth_values_1, truth_values_2)
@@ -315,40 +312,40 @@ end
 
 simresults = zeros(Float64, length(groups), length(ITH_MODELS))
 # TODO: uncomment this for filling the last macro-column
-@threads for groupid in eachindex(groups)
-    group = groups[groupid]
-
-    # local accumulator; a triple for each modelsid
-    local_acc = zeros(Float64, 3)
-
-    for k in eachindex(group)
-        φ1, φ2 = group[k]
-
-        for modelsid in 1:length(ITH_MODELS)
-            models = ITH_MODELS[modelsid]
-
-            # we can see the already generated models as a "training" set
-            v1_training = map(model -> check(φ1, model, ROOT_WORLD), models)
-            v2_training = map(model -> check(φ2, model, ROOT_WORLD), models)
-
-            # select the proper similarity function, and compute the similarity
-            # between train and test sets, and look how they differ
-            simfunction = similarity(Val(simmeasures[modelsid]))
-            similarity_training = simfunction(v1_training, v2_training)
-
-            v1_test = map(model -> check(φ1, model, ROOT_WORLD), test_models)
-            v2_test = map(model -> check(φ2, model, ROOT_WORLD), test_models)
-            similarity_test = simfunction(v1_test, v2_test)
-
-            # numerator of the variance formula
-            local_acc[modelsid] += abs(similarity_training - similarity_test)
-
-            maybe_report_progress()
-        end
-    end
-
-    simresults[groupid, :] .+= local_acc ./ nformulae
-end
+# @threads for groupid in eachindex(groups)
+#     group = groups[groupid]
+#
+#     # local accumulator; a triple for each modelsid
+#     local_acc = zeros(Float64, 3)
+#
+#     for k in eachindex(group)
+#         φ1, φ2 = group[k]
+#
+#         for modelsid in 1:length(ITH_MODELS)
+#             models = ITH_MODELS[modelsid]
+#
+#             # we can see the already generated models as a "training" set
+#             v1_training = map(model -> check(φ1, model, ROOT_WORLD), models)
+#             v2_training = map(model -> check(φ2, model, ROOT_WORLD), models)
+#
+#             # select the proper similarity function, and compute the similarity
+#             # between train and test sets, and look how they differ
+#             simfunction = similarity(Val(simmeasures[modelsid]))
+#             similarity_training = simfunction(v1_training, v2_training)
+#
+#             v1_test = map(model -> check(φ1, model, ROOT_WORLD), test_models)
+#             v2_test = map(model -> check(φ2, model, ROOT_WORLD), test_models)
+#             similarity_test = simfunction(v1_test, v2_test)
+#
+#             # numerator of the variance formula
+#             local_acc[modelsid] += abs(similarity_training - similarity_test)
+#
+#             maybe_report_progress()
+#         end
+#     end
+#
+#     simresults[groupid, :] .+= sqrt(local_acc ./ nformulae)
+# end
 
 # create the output directory, if it does not exist, and print the schema below
 # this code is not general, but ad-hoc for 3 sigmas
@@ -357,7 +354,7 @@ mkpath(OUTPUT_PATH)
 
 open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
     # println(io, "\\begin{table*}[t!]")
-    println(io, "\\begin{tabular}{|c|ccc|ccc|ccc||ccc|}")
+    println(io, "\\begin{tabular}{|c|ccc|ccc|ccc|ccc||ccc|}")
     println(io, "\\cline{2-10}")
     println(io, "\\hline")
 
@@ -368,7 +365,7 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
 
     println(
         io,
-        "\\cline{2-13} & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.65\$} & \$\\sigma=0.7\$ \\\\",
+        "\\cline{2-13} & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.7\$} & \\multicolumn{1}{c|}{\$\\sigma=0.8\$} & \$\\sigma=0.9\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.7\$} & \\multicolumn{1}{c|}{\$\\sigma=0.8\$} & \$\\sigma=0.9\$ & \\multicolumn{1}{c|}{\$\\sigma=0.6\$} & \\multicolumn{1}{c|}{\$\\sigma=0.7\$} & \\multicolumn{1}{c|}{\$\\sigma=0.8\$} & \$\\sigma=0.9\$ & \\multicolumn{1}{c|}{\$?\$} & \\multicolumn{1}{c|}{\$?\$} & \$?\$ \\\\",
     )
 
     println(io, "\\hline")
@@ -385,19 +382,25 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
                     "&",
                     "\\multicolumn{1}{c|}{$(results[i,1,2,4])}",
                     "&",
-                    "$(results[i,1,3,4])",
+                    "\\multicolumn{1}{c|}{$(results[i,1,3,4])}",
+                    "&",
+                    "$(results[i,1,4,4])",
                     "&",
                     "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
                     "&",
                     "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
                     "&",
-                    "$(results[i,2,3,3])",
+                    "\\multicolumn{1}{c|}{$(results[i,2,3,4])}",
+                    "&",
+                    "$(results[i,2,4,3])",
                     "&",
                     "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
                     "&",
                     "\\multicolumn{1}{c|}{$(results[i,3,2,3])}",
                     "&",
-                    "$(results[i,3,3,3])",
+                    "\\multicolumn{1}{c|}{$(results[i,3,3,4])}",
+                    "&",
+                    "$(results[i,3,4,3])",
                     "&",
                     "\\multicolumn{1}{c|}{$(round.(simresults[i,1], digits=3))}",
                     "&",
@@ -410,6 +413,5 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
         )
     end
     println(io, "\\end{tabular}")
-    # println(io, "\\end{table*}")
 end
 
