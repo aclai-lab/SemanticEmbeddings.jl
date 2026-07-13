@@ -1,8 +1,8 @@
 # Example of usage
-# julia --project=. -t16 src/sat_equiv_ent_table.jl --size 1000 --subsize 100 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 500 --rng 1604
+# julia --project=. -t16 src/sat_equiv_ent_table.jl --size 1000 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 500 --rng 1604
 #
 # Lightweight example for testing
-# julia --project=. -i -t16 src/sat_equiv_ent_table.jl --size 1000 --subsize 100 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 50 --rng 1604
+# julia --project=. -i -t16 src/sat_equiv_ent_table.jl --size 1000 --simthresholds 0.60 0.65 0.70 --simmeasures cosine cosine cosine --systems K K K --nformulae 500 --rng 1604
 
 using Base.Threads
 
@@ -30,11 +30,6 @@ function parse_commandline()
         help = "Total number of of models"
         arg_type = Int
         default = 1000
-
-        "--subsize"
-        help = "Number of models randomly picked from the total --size"
-        arg_type = Int
-        default = 100
 
         "--simthresholds"
         help = "Similarity thresholds."
@@ -75,11 +70,7 @@ end
 settings = parse_commandline()
 
 # number of models in the adversarial embedding
-# this is used for picking the proper files
-NMAX = settings["size"]
-# this is the number of models (with no redundant discriminatory power)
-# to take by looking at the NMAX x NMAX boolean matrix above
-N = settings["subsize"]
+N = settings["size"]
 
 simthresholds = settings["simthresholds"]
 simmeasures = settings["simmeasures"]
@@ -111,15 +102,14 @@ ITH_MODELS = []
 for (_threshold, _measure, _system) in zip(simthresholds, simmeasures, systems)
     model_path = joinpath(
         data_dir,
-        "adv_emb_system_$(_system)_n_$(NMAX)_smeasure_" *
+        "adv_emb_system_$(_system)_n_$(N)_smeasure_" *
         "$(_measure)_similarity_sthreshold_$(Int(_threshold*1000)).jls",
     )
 
     _models = deserialize(model_path)
-    _sampledmodels = sample(_models, N; replace=false)
-
-    push!(ITH_MODELS, _sampledmodels)
+    push!(ITH_MODELS, _models)
 end
+
 
 # for each of the following, generate 100 formula pairs
 modal_heights = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] # collect(5:2:23)
@@ -137,7 +127,7 @@ groups = [[] for _ in 1:length(heights)]
 #
 # The first iteration of this code was designed to handle 3 problems and 
 # 3 different thresholds (i.e., hardcoding zeros(Int, length(groups), 3, 3, 4))
-results = zeros(Int64, length(groups), 3, N, 4)
+results = zeros(Int64, length(groups), 3, 3, 4)
 
 # after this loop, `groups` is filled with --noformulae formulae 10 times
 for (i, (mh, h)) in enumerate(zip(modal_heights, heights))
@@ -262,7 +252,7 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
     group = groups[groupid]
 
     # local accumulator for a triple of (problemid, modelsid, tp/tn/fp/fn)
-    local_acc = zeros(Int64, 3, N, 4)
+    local_acc = zeros(Int64, 3, 3, 4)
 
     for k in eachindex(group)
         φ1, φ2 = group[k]
@@ -274,10 +264,12 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
                 models = ITH_MODELS[modelsid]
 
                 truth_values_1 = map(
-                    m -> check(LazyCheckAlgorithm(), φ1, m, ROOT_WORLD), models
+                    # m -> check(LazyCheckAlgorithm(), φ1, m, ROOT_WORLD), models
+                    m -> check(φ1, m, ROOT_WORLD), models
                 )
                 truth_values_2 = map(
-                    m -> check(LazyCheckAlgorithm(), φ2, m, ROOT_WORLD), models
+                    # m -> check(LazyCheckAlgorithm(), φ2, m, ROOT_WORLD), models
+                    m -> check(φ2, m, ROOT_WORLD), models
                 )
 
                 tp, tn, fp, fn = problem(φ1, φ2, truth_values_1, truth_values_2)
@@ -322,6 +314,7 @@ for _ in 1:N
 end
 
 simresults = zeros(Float64, length(groups), length(ITH_MODELS))
+# TODO: uncomment this for filling the last macro-column
 @threads for groupid in eachindex(groups)
     group = groups[groupid]
 
@@ -348,7 +341,7 @@ simresults = zeros(Float64, length(groups), length(ITH_MODELS))
             similarity_test = simfunction(v1_test, v2_test)
 
             # numerator of the variance formula
-            local_acc[modelsid] += abs(similarity_training - similarity_test)^2
+            local_acc[modelsid] += abs(similarity_training - similarity_test)
 
             maybe_report_progress()
         end
