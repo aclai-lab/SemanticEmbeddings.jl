@@ -40,6 +40,7 @@ end
 function ssat(
     φ::Union{Atom,BooleanTruth,SyntaxBranch};
     timeout::Union{Nothing,Int}=nothing,
+    system::Symbol=:K,
 )
     b = IOBuffer()
     s = joinpath(@__DIR__, "spartacus/spartacus")
@@ -49,11 +50,27 @@ function ssat(
     open(filepath, "w") do file
         write(file, soletospartacus(φ))
     end
+
+    cmd = `$s --file="$filepath"`
+
+    # update the cmd (properties at the end) depending on the logical system
+    if system == :K4
+        cmd = `$cmd --transitive`
+    elseif system == :T
+        cmd = `$cmd --reflexive`
+    elseif system == :S4
+        cmd = `$cmd --reflexive --transitive`
+    else
+        # the good old :K; do nothing, cmd is already good
+    end
+
     if isnothing(timeout)
-        run(pipeline(`$s --file="$filepath"`; stdout=b))
+        # run(pipeline(`$s --file="$filepath"`; stdout=b))
+        run(pipeline(cmd; stdout=b))
         r = take!(b)
     else
-        run(pipeline(`$s --file="$filepath" --timeout=$timeout`; stdout=b))
+        cmd = `$cmd --timeout=$timeout`
+        run(pipeline(cmd; stdout=b))
         r = take!(b)
         if r[(lastindex(r) - 7):lastindex(r)] ==
             UInt8[0x54, 0x69, 0x6d, 0x65, 0x6f, 0x75, 0x74, 0x0a]
@@ -78,18 +95,29 @@ function ssat(
         0x0a,
     ]
 end
-sunsat(φ::Union{Atom,BooleanTruth,SyntaxBranch}) = !ssat(φ)
-sval(φ::Union{Atom,BooleanTruth,SyntaxBranch}) = sunsat(¬(φ))
-sunval(φ::Union{Atom,BooleanTruth,SyntaxBranch}) = !sval(φ)
+
+function sunsat(φ::Union{Atom,BooleanTruth,SyntaxBranch}; system::Symbol=:K)
+    return !ssat(φ; system=system)
+end
+
+function sval(φ::Union{Atom,BooleanTruth,SyntaxBranch}; system::Symbol=:K)
+    return sunsat(¬(φ); system=system)
+end
+function sunval(φ::Union{Atom,BooleanTruth,SyntaxBranch}; system::Symbol=:K)
+    return !sval(φ; system=system)
+end
+
 function seqv(
     φ::Union{Atom,BooleanTruth,SyntaxBranch},
-    ψ::Union{Atom,BooleanTruth,SyntaxBranch},
+    ψ::Union{Atom,BooleanTruth,SyntaxBranch};
+    system::Symbol=:K,
 )
-    sval(∧(→(φ, ψ), →(ψ, φ)))
+    return sval(∧(→(φ, ψ), →(ψ, φ)); system=system)
 end  # φ <=> ψ
 function sent(
     φ::Union{Atom,BooleanTruth,SyntaxBranch},
-    ψ::Union{Atom,BooleanTruth,SyntaxBranch},
+    ψ::Union{Atom,BooleanTruth,SyntaxBranch};
+    system::Symbol=:K,
 )
-    sval(→(φ, ψ))
+    return sval(→(φ, ψ); system=system)
 end  # φ => ψ
