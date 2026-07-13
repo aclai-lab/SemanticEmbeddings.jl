@@ -5,7 +5,6 @@
 # all systems with 100 formulae, runned one after the other
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems K K K \
@@ -14,7 +13,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems T T T \
@@ -23,7 +21,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems S4 S4 S4 \
@@ -32,7 +29,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems S5 S5 S5 \
@@ -42,7 +38,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 # all systems with 200 formulae
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems K K K \
@@ -51,7 +46,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems T T T \
@@ -60,7 +54,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems S4 S4 S4 \
@@ -69,7 +62,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems S5 S5 S5 \
@@ -79,7 +71,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 # all systems with 500 formulae
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems K K K \
@@ -88,7 +79,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems T T T \
@@ -97,7 +87,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems S4 S4 S4 \
@@ -106,7 +95,6 @@ julia --project=. -t16 src/sat_equiv_ent_table.jl \
 
 julia --project=. -t16 src/sat_equiv_ent_table.jl \
     --size 1000 \
-    --subsize 100 \
     --simthresholds 0.60 0.65 0.70 \
     --simmeasures cosine cosine cosine \
     --systems S5 S5 S5 \

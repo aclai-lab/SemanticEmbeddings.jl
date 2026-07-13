@@ -146,7 +146,7 @@ p = plot(
     layout=(2, 5),
     size=(1600, 600),
     ylim=(0, 1000),
-    plot_title="$SIM_MEASURE",
+    plot_title="$SIM_MEASURE ($system)",
 )
 
 save_png_and_latex(
@@ -196,7 +196,7 @@ p = plot(
         "σ=$(min(round(SIM_MIN + (i-1)*SIM_STEP, digits=2), SIM_RANGE[end]))"
         for i in 1:size(iterations_matrix, 1)
     ]),
-    title="$(uppercasefirst(string(SIM_MEASURE))) Similarity",
+    title="$(uppercasefirst(string(SIM_MEASURE))) Similarity ($system)",
 )
 
 for i in 1:size(iterations_matrix, 1)

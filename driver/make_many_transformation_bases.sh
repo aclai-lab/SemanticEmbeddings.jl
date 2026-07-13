@@ -10,11 +10,12 @@
 # and number of spawned jobs; however, it is really simple;
 # please do not execute this without understanding the (simple) logic
 
-SIMILARITY_MEASURES=(cosine manhattan euclid hamming jaccard sorensendice bhattacharyya)
-SIMILARITY_THRESHOLDS=(0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
+SIMILARITY_MEASURES=(cosine) # (cosine manhattan euclid hamming jaccard sorensendice bhattacharyya)
+SIMILARITY_THRESHOLDS=(0.6 0.65 0.7) # (0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
 
 # SYSTEMS=(K T S4 K4 B D S5)
-SYSTEMS=(K T S4 S5)
+# SYSTEMS=(K T S4 S5)
+SYSTEMS=(K)
 
 logfolder="logs/transformation_base"
 mkdir -p ${logfolder}
