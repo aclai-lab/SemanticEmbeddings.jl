@@ -55,7 +55,7 @@ function _apply_transitivity!(graph::ABSTRACT_GRAPH)
 end
 
 # see apply_system!
-function _apply_riflessivity!(graph::ABSTRACT_GRAPH)
+function _apply_reflexivity!(graph::ABSTRACT_GRAPH)
     for v in vertices(graph)
         add_edge!(graph, v, v)
     end
@@ -92,9 +92,9 @@ function apply_system!(graph::ABSTRACT_GRAPH, system::Symbol)
         _apply_transitivity!(graph)
     end
 
-    # riflessitivity
+    # reflexivity
     if system in [:T, :B, :S4, :S5]
-        _apply_riflessivity!(graph)
+        _apply_reflexivity!(graph)
     end
 
     # serial 
