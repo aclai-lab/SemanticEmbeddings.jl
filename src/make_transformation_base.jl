@@ -1,5 +1,5 @@
 # Usage: 
-# julia --project=. src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 150 --simthreshold 0.55 --simmeasure cosine --maxiters 1000 --system K --rng 1604
+# julia --project=. -i src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 1050 --simthreshold 0.55 --simmeasure cosine --maxiters 1000 --system K --tryexpandfrom 1000 --rng 1604
 
 using ArgParse
 using StatsBase
@@ -61,6 +61,13 @@ function parse_commandline()
         help = "Logical system; value con be K, T, S4, K4, B, D, S5."
         arg_type = Symbol
         default = :K
+
+        "--tryexpandfrom"
+        help =
+            "Try to expand an already existing transformation base " *
+            "of this size. -1 is the default value to avoid triggering this."
+        arg_type = Int
+        default = -1
 
         "--rng", "-r"
         help = "RNG Seed."
@@ -155,8 +162,6 @@ function eval!(
     return A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
 end
 
-function preamble_heuristics() end
-
 # the caller can do something like 
 # serialize_embedding(...; name="n_$(n)_s_$(round(Int,σ_threshold*100))")
 # but, maybe, round is not suitable because 0.999 becomes 100
@@ -180,6 +185,51 @@ function serialize_embedding(E, F, A, iterations; name::String, outdir="data")
 
     println("Serializing: $(_fname_iterations)")
     return serialize(joinpath(outdir, _fname_iterations), iterations)
+end
+
+function _load_checkpoint(system, k, σ_measure, σ_threshold)
+    _common_name = join(
+        [
+            "system_$(system)",
+            "n_$(k)",
+            "smeasure_$(string(σ_measure))",
+            "sthreshold_$(Int(σ_threshold*1000))",
+        ],
+        "_",
+    )
+
+    _folder = joinpath("data", "transformation_base")
+    _fname_embedding = "adv_emb_" * _common_name * ".jls"
+    _fpath_embedding = joinpath(_folder, _fname_embedding)
+
+    _fname_formulae = "adv_form_" * _common_name * ".jls"
+    _fpath_formulae = joinpath(_folder, _fname_formulae)
+
+    _fname_matrix = "adv_matrix_" * _common_name * ".jls"
+    _fpath_matrix = joinpath(_folder, _fname_matrix)
+
+    _fname_iterations = "adv_iterations_" * _common_name * ".jls"
+    _fpath_iterations = joinpath(_folder, _fname_iterations)
+
+    for _name in
+        [_fname_embedding, _fname_formulae, _fname_matrix, _fname_iterations]
+        _file = joinpath("data", "transformation_base", _name)
+
+        if !isfile(_file)
+            println("Non-existing file: $(_file)")
+            println("Error: please, provide a correct parameterization")
+            return -1
+        end
+
+        println("Checking existange for: $_file")
+    end
+
+    return (
+        deserialize(_fpath_embedding),
+        deserialize(_fpath_formulae),
+        deserialize(_fpath_matrix),
+        deserialize(_fpath_iterations),
+    )
 end
 
 """
@@ -206,6 +256,7 @@ function create_adversarial_embedding(
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
     rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
     save_at_n::Vector{Int}=collect(100:100:1000), # serialize a checkpoint here
+    tryexpandfrom::Int=-1,
 ) where {SimilarityMeasure<:Function}
     # iterations for each model/formula generation;
     # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
@@ -260,9 +311,33 @@ function create_adversarial_embedding(
     unique_cols = X -> length(unique(eachcol(X)))
 
     k = 1
-    E[k] = new_model()
-    F[k] = new_formula()
-    A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD) # just a check on a 1x1 matrix
+    # this is the default behaviour: start creating a transformation base
+    if tryexpandfrom == -1
+        E[k] = new_model()
+        F[k] = new_formula()
+        A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
+
+        # try to log an already existing transformation base, starting at this size
+    else
+        _canload = _load_checkpoint(
+            system, tryexpandfrom, σ_measure, σ_threshold
+        )
+        # propagate error
+        if _canload == -1
+            return -1
+            # otherwise, it is possible to load everything
+        else
+            E_CHECK, F_CHECK, A_CHECK, iterations_CHECK = _canload
+
+            E[1:size(E_CHECK)[1]] = E_CHECK
+            F[1:size(F_CHECK)[1]] = F_CHECK
+            A[1:size(A_CHECK)[1], 1:size(A_CHECK)[2]] = A_CHECK
+
+            _iterations_checkpoint_length = length(iterations_CHECK)
+            iterations_at_k[1:_iterations_checkpoint_length] = iterations_CHECK
+            k = _iterations_checkpoint_length
+        end
+    end
 
     # main cycle
     while k < n
@@ -324,7 +399,7 @@ function create_adversarial_embedding(
         end
 
         # serialize a checkpoint if necessary
-        if k in save_at_n
+        if k in save_at_n || k == n
             println("Serializing...")
 
             serialize_embedding(
@@ -375,6 +450,8 @@ MAX_ITERATIONS = settings["maxiters"]   # iterations after which you give up
 
 system = settings["system"]             # logical system
 
+tryexpandfrom = settings["tryexpandfrom"]
+
 rng_int = settings["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
@@ -392,5 +469,7 @@ E, F, A, iterations = create_adversarial_embedding(
 
     # a screenshot of the program is serialized in these runs
     save_at_n=collect(100:100:n),
+
+    tryexpandfrom=tryexpandfrom
 )
 #! format: on
