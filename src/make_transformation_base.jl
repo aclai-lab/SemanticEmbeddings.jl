@@ -298,11 +298,12 @@ function create_adversarial_embedding(
     new_formula =
         () -> randformula(
             rng,
-            H,
+            rand(rng, 1:H),
             AP,
             connectives;
             maxmodaldepth=D,
-            mode=:maxheight,
+            # mode=:maxheight,
+            mode=:exactheight,
             basecase=aotpicker,
         )
 
