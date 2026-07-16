@@ -27,8 +27,6 @@ julia --project=. -t1 src/sat_equiv_ent_table.jl --size 1050 --subsize 512 --sim
 
 julia --project=. -t1 src/sat_equiv_ent_table.jl --size 1050 --subsize 576 --simthresholds 0.60 0.7 0.8 0.9 0.95 0.99 --simmeasures cosine cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 6666 &
 
-julia --project=. -t1 src/sat_equiv_ent_table.jl --size 1050 --subsize 640 --simthresholds 0.60 0.7 0.8 0.9 0.95 0.99 --simmeasures cosine cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 6777 &
-
 julia --project=. -t1 src/sat_equiv_ent_table.jl --size 1050 --subsize 640 --simthresholds 0.60 0.7 0.8 0.9 0.95 0.99 --simmeasures cosine cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 7777777 &
 
 julia --project=. -t1 src/sat_equiv_ent_table.jl --size 1050 --subsize 704 --simthresholds 0.60 0.7 0.8 0.9 0.95 0.99 --simmeasures cosine cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 83 &
