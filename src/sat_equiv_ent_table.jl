@@ -302,7 +302,7 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
         # paramsid: reference to a specific parameterization
         models = ITH_MODELS[groupid][paramsid]
 
-        for (φ1, φ2) in ALLFORMULAE[paramsid]
+        for (φ1, φ2) in ALLFORMULAE[groupid]
             for problemid in 1:3
                 problem = PROBLEMS[problemid]
 
@@ -360,12 +360,12 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
 
     println(
         io,
-        "\\multirow{2}{*}{System} & \\multicolumn{4}{c|}{Satisfiability} & \\multicolumn{4}{c|}{Equivalence} & \\multicolumn{4}{c|}{Entailment} \\\\",
+        "\\multirow{2}{*}{System} & \\multicolumn{6}{c|}{Satisfiability} & \\multicolumn{6}{c|}{Equivalence} & \\multicolumn{6}{c|}{Entailment} \\\\",
     )
 
     println(
         io,
-        "\\cline{2-13} & \\multicolumn{1}{c|}{\$\0.6\$} & \\multicolumn{1}{c|}{\$\0.7\$} & \\multicolumn{1}{c|}{\$\0.8\$} & \\multicolumn{1}{c|}{\$\0.9\$} & \\multicolumn{1}{c|}{\$\0.95\$} & \$\0.99\$ & \\multicolumn{1}{c|}{\$\0.6\$} & \\multicolumn{1}{c|}{\$\0.7\$} & \\multicolumn{1}{c|}{\$\0.8\$} & \\multicolumn{1}{c|}{\$\0.9\$} & \\multicolumn{1}{c|}{\$\0.95\$} & \$\0.99\$ & \\multicolumn{1}{c|}{\$\0.6\$} & \\multicolumn{1}{c|}{\$\0.7\$} & \\multicolumn{1}{c|}{\$\0.8\$} & \\multicolumn{1}{c|}{\$\0.9\$} & \\multicolumn{1}{c|}{\$\0.95\$} & \$\0.99\$ \\\\",
+        "\\cline{2-19} & \\multicolumn{1}{c|}{\$0.6\$} & \\multicolumn{1}{c|}{\$0.7\$} & \\multicolumn{1}{c|}{\$0.8\$} & \\multicolumn{1}{c|}{\$0.9\$} & \\multicolumn{1}{c|}{\$0.95\$} & \$0.99\$ & \\multicolumn{1}{c|}{\$0.6\$} & \\multicolumn{1}{c|}{\$0.7\$} & \\multicolumn{1}{c|}{\$0.8\$} & \\multicolumn{1}{c|}{\$0.9\$} & \\multicolumn{1}{c|}{\$0.95\$} & \$0.99\$ & \\multicolumn{1}{c|}{\$0.6\$} & \\multicolumn{1}{c|}{\$0.7\$} & \\multicolumn{1}{c|}{\$0.8\$} & \\multicolumn{1}{c|}{\$0.9\$} & \\multicolumn{1}{c|}{\$0.95\$} & \$0.99\$ \\\\",
     )
 
     println(io, "\\hline")
