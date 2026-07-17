@@ -22,6 +22,7 @@ using SoleLogics
 using SoleReasoners
 
 include(joinpath("utilities", "spartacus.jl"))
+include(joinpath("utilities", "models.jl"))
 include(joinpath("utilities", "similarities.jl"))
 include(joinpath("utilities", "lazy_check.jl"))
 
@@ -80,6 +81,11 @@ function parse_commandline()
         arg_type = Int
         default = 100
 
+        "--createmodels"
+        help = "Create models instead of loading them from checkpoints."
+        arg_type = Bool
+        default = false
+
         "--rng"
         help = "RNG Seed."
         arg_type = Int
@@ -108,6 +114,8 @@ systems = settings["systems"]
 
 nformulae = settings["nformulae"]
 SEED = settings["rng"]
+
+createmodels = settings["createmodels"]
 
 # deserialize all the necessary models
 data_dir = joinpath("data", "transformation_base")
@@ -142,8 +150,32 @@ for systemid in eachindex(systems)
             "$(_measure)_similarity_sthreshold_$(Int(_threshold*1000)).jls",
         )
 
-        _models = deserialize(model_path)
-        _models = _models[1:N]
+        if createmodels == false
+            _models = deserialize(model_path)
+            _models = _models[1:N]
+        else
+            # the _model should be created here
+            nworlds = 30
+            nedges = rand(
+                rngs[systemid], (nworlds - 1):(nworlds * (nworlds - 1))
+            )
+
+            _models = [
+                randmodel(
+                    rngs[systemid],
+                    nworlds,
+                    nedges,
+                    AP,
+                    [⊤, ⊥],
+                    _system;
+                    enforce_reachability=true,
+                    reachable_from=name(SoleLogics.World(1)),
+                ) for _ in 1:N
+            ]
+
+            push!(newmodels, _models)
+        end
+
         push!(newmodels, _models)
     end
 
@@ -196,7 +228,6 @@ for systemid in eachindex(systems)
         push!(ALLFORMULAE[systemid], (φ1, φ2))
     end
 end
-
 
 function _do_sat(φ1, _, truth_values_1, _, system)
     tp, tn, fp, fn = 0, 0, 0, 0

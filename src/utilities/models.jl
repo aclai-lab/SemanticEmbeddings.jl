@@ -8,7 +8,9 @@ ABSTRACT_GRAPH = Graphs.SimpleGraphs.AbstractSimpleGraph
 # make all worlds/vertices reachable from reachable_from;
 # get all the vertices reachable from reachable_from with a dfs (_reachables),
 # in a bitmask format, and link every unvisited vertex with a random visited.
-function apply_reachability!(graph::ABSTRACT_GRAPH, reachable_from::Integer)
+function apply_reachability!(
+    rng::AbstractRNG, graph::ABSTRACT_GRAPH, reachable_from::Integer
+)
     # we want a simple dfs for checking the neighbors of a certain vertex;
     # the already existing commands does not return a mask of visited verteces
     # https://juliagraphs.org/Graphs.jl/v1.5/pathing/
@@ -156,7 +158,7 @@ function randmodel(
     graph = Graphs.SimpleDiGraph(nworlds, nedges; rng=rng)
 
     if enforce_reachability
-        apply_reachability!(graph, reachable_from)
+        apply_reachability!(rng, graph, reachable_from)
     end
 
     # enfore your properties
