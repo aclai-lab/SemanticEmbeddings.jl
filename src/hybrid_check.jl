@@ -85,9 +85,7 @@ SYSTEM = settings["system"]
 NFORMULAE = settings["nformulae"]
 
 PROBLEM = settings["problem"]
-rng = settings["rng"]
-
-Random.seed!(rng)
+rng = Xoshiro(settings["rng"])
 
 model_path = joinpath(
     data_dir,
