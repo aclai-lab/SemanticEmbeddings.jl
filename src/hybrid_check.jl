@@ -96,6 +96,22 @@ model_path = joinpath(
 )
 MODELS = deserialize(model_path)[1:SIZE]
 
+# no: discard the previous changes and use random models
+ms = Vector{KripkeStructure}()
+for i in 1:SIZE
+    nw = rand(rng, 1:30)
+    push!(
+        ms,
+        randmodel(
+            rng,
+            nw,
+            rand(rng, (nw - 1):(nw * (nw - 1))),
+            Atom.(["p", "q", "r", "s", "t"]),
+            [SoleLogics.⊤, SoleLogics.⊥],
+        ),
+    )
+end
+
 function sat(φ::SyntaxTree, e::Vector{KripkeStructure})
     for m in e
         check(ShortestLazyCheckAlgorithm(), φ, m, ROOT_WORLD) && return true
@@ -175,7 +191,7 @@ for h in MINHEIGHT:MAXHEIGHT
     ts = 0
     th = 0
     for i in 1:NFORMULAE
-        φ1, φ2 = FORMULA_PAIRS[h][i] 
+        φ1, φ2 = FORMULA_PAIRS[h][i]
 
         if PROBLEM == :SAT
             t0 = time_ns()
