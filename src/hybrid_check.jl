@@ -1,5 +1,7 @@
 # Example of usage:
-# julia --project=. src/hybrid_check.jl --filesize 1050 --size 128 --simthreshold 0.60 --simmeasure cosine --maxheight 20 --system K --nformulae 1000 --problem SAT --rng 676
+# julia --project=. src/hybrid_check.jl --filesize 1050 --size 8 --simthreshold 0.99 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676
+# julia --project=. src/hybrid_check.jl --filesize 1050 --size 64 --simthreshold 0.90 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676
+# julia --project=. src/hybrid_check.jl --filesize 1050 --size 256 --simthreshold 0.60 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676
 
 using Base.Threads
 using ArgParse
@@ -215,32 +217,28 @@ for h in MINHEIGHT:MAXHEIGHT
         end
     end
 
-    global tot_te[h - MINHEIGHT + 1] += te
-    global tot_ts[h - MINHEIGHT + 1] += ts
-    global tot_th[h - MINHEIGHT + 1] += th
-
-    println("Embdegging avg. time: $(te/NFORMULAE) ns")
-    println("Spartacus avg. time: $(ts/NFORMULAE) ns")
-    println("Hybrid avg. time: $(th/NFORMULAE) ns")
+    # println("Embdegging avg. time: $(te/NFORMULAE) ns")
+    # println("Spartacus avg. time: $(ts/NFORMULAE) ns")
+    # println("Hybrid avg. time: $(th/NFORMULAE) ns")
 
     tot_te[h - MINHEIGHT + 1] = te / NFORMULAE
     tot_ts[h - MINHEIGHT + 1] = ts / NFORMULAE
     tot_th[h - MINHEIGHT + 1] = th / NFORMULAE
 
     # TEMP
-    println("\nEmbedding:")
-    for i in 1:length(tot_te)
-        print("($(i+MINHEIGHT-1),$(tot_te[i]))")
-    end
-    println("\nSpartacus:")
-    for i in 1:length(tot_ts)
-        print("($(i+MINHEIGHT-1),$(tot_ts[i]))")
-    end
-    println("\nHybrid:")
-    for i in 1:length(tot_th)
-        print("($(i+MINHEIGHT-1),$(tot_th[i]))")
-    end
-    println("\n\n")
+    # println("\nEmbedding:")
+    # for i in 1:length(tot_te)
+    #     print("($(i+MINHEIGHT-1),$(tot_te[i]))")
+    # end
+    # println("\nSpartacus:")
+    # for i in 1:length(tot_ts)
+    #     print("($(i+MINHEIGHT-1),$(tot_ts[i]))")
+    # end
+    # println("\nHybrid:")
+    # for i in 1:length(tot_th)
+    #     print("($(i+MINHEIGHT-1),$(tot_th[i]))")
+    # end
+    # println("\n\n")
 end
 
 println("LATEX: ")
