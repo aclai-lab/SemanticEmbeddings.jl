@@ -267,10 +267,6 @@ function create_adversarial_embedding(
     E = Vector{SoleLogics.KripkeStructure}(undef, n)
     F = Vector{SoleLogics.Formula}(undef, n)
 
-    # boundaries for producing edges
-    _nedges_min = N - 1
-    _nedges_max = N * (N - 1)
-
     # utility for putting a letter or a truth value in formulae leaves;
     # aot stands for "atom or truth"
     aot = vcat(AP, [⊤, ⊥])
@@ -281,10 +277,17 @@ function create_adversarial_embedding(
     # note: the "add" is misleading here, since we are not adding but returning
     new_model =
         () -> begin
+            # toss a coin and choose the current number of worlds
+            _current_N = rand(rng, 1:N)
+
+            # boundaries for producing edges
+            _nedges_min = _current_N - 1
+            _nedges_max = _current_N * (_current_N - 1)
             _nedges = rand(rng, _nedges_min:_nedges_max)
+
             randmodel(
                 rng,
-                N,
+                _current_N,
                 _nedges,
                 AP,
                 [⊤, ⊥],
