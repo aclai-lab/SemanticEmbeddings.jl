@@ -18,7 +18,7 @@ for file in "${TRANSFORMATION_BASE_FILES[@]}"; do
                     for size in "${SIZES[@]}"; do
                         echo "Running system=$system measure=$measure threshold=$threshold size=$size"
 
-                        logfile="${logfolder}/hc_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_$(file).log"
+                        logfile="${logfolder}/hc_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
 
                         julia --project=. src/hybrid_check.jl \
                             --filesize 1050 \
