@@ -1,10 +1,40 @@
 #!/bin/bash
 
+TRANSFORMATION_BASE_FILES=(transformation_base_until_15)
+SYSTEMS=(K)
+PROBLEMS=(ENTAIL)
+SIZES=(8 16 32 64 128 256 512 1024)
+SIMILARITY_MEASURES=(cosine)
+SIMILARITY_THRESHOLDS=(0.6 0.7 0.8 0.9 0.95 0.99)
+
 logfolder="logs/hybrid_check"
+mkdir -p "${logfolder}"
 
-julia --project=. src/hybrid_check.jl --filesize 1050 --size 8 --simthreshold 0.99 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 > "$logfolder/hc_size_8_threshold_99_maxheight_20_nformulae_10000_problem_ENTAIL.txt" 2>&1 &
+for file in "${TRANSFORMATION_BASE_FILES[@]}"; do
+    for problem in "${PROBLEMS[@]}"; do
+        for system in "${SYSTEMS[@]}"; do
+            for measure in "${SIMILARITY_MEASURES[@]}"; do
+                for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
+                    for size in "${SIZES[@]}"; do
+                        echo "Running system=$system measure=$measure threshold=$threshold size=$size"
 
-julia --project=. src/hybrid_check.jl --filesize 1050 --size 64 --simthreshold 0.90 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 > "$logfolder/hc_size_64_threshold_90_maxheight_20_nformulae_10000_problem_ENTAIL.txt" 2>&1 &
+                        logfile="${logfolder}/hc_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_$(file).log"
 
-julia --project=. src/hybrid_check.jl --filesize 1050 --size 256 --simthreshold 0.60 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 > "$logfolder/hc_size_256_threshold_60_maxheight_20_nformulae_10000_problem_ENTAIL.txt" 2>&1
-
+                        julia --project=. src/hybrid_check.jl \
+                            --filesize 1050 \
+                            --size "${size}" \
+                            --simthreshold "${threshold}" \
+                            --simmeasure "${measure}" \
+                            --maxheight 20 \
+                            --system "${system}" \
+                            --nformulae 10000 \
+                            --problem "${problem}" \
+                            --rng 676 \
+                            --tbasefolder "${file}" \
+                            >"$logfile" 2>&1 &
+                    done
+                done
+            done
+        done
+    done
+done
