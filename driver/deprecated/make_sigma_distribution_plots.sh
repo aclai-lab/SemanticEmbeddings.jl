@@ -2,7 +2,7 @@
 
 # this is the driver for generating all the plots related to sigma curves
 
-SIMILARITY_MEASURES=(cosine manhattan euclid hamming jaccard sorensendice)
+SIMILARITY_MEASURES=(cosine)
 SYSTEMS=(K T K4 S4) # (K T S4 S5)
 
 sigmamin=0.60
