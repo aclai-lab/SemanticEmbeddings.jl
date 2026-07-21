@@ -13,7 +13,7 @@ using StatsBase
 include(joinpath("utilities", "lazy_check.jl"))
 include(joinpath("utilities", "spartacus.jl"))
 
-data_dir = joinpath("data", "transformation_base")
+data_dir = joinpath("data", "transformation_base_exactly_30_worlds")
 
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
@@ -233,7 +233,7 @@ for h in MINHEIGHT:MAXHEIGHT
         end
     end
 
-    # println("Embdegging avg. time: $(te/NFORMULAE) ns")
+    # println("Embedding avg. time: $(te/NFORMULAE) ns")
     # println("Spartacus avg. time: $(ts/NFORMULAE) ns")
     # println("Hybrid avg. time: $(th/NFORMULAE) ns")
 
@@ -257,17 +257,95 @@ for h in MINHEIGHT:MAXHEIGHT
     # println("\n\n")
 end
 
+# strings prepared for output
+_embedding_str = join([
+    "($(i+MINHEIGHT-1),$(tot_te[i]))" for i in eachindex(tot_te)
+])
+_spartacus_str = join([
+    "($(i+MINHEIGHT-1),$(tot_ts[i]))" for i in eachindex(tot_ts)
+])
+_hybrid_str = join([
+    "($(i+MINHEIGHT-1),$(tot_th[i]))" for i in eachindex(tot_th)
+])
+
+# output on standard output
 println("LATEX: ")
 println("\nEmbedding:")
-for i in 1:length(tot_te)
-    print("($(i+MINHEIGHT-1),$(tot_te[i]))")
-end
+println(_embedding_str)
+# for i in 1:length(tot_te)
+#     print("($(i+MINHEIGHT-1),$(tot_te[i]))")
+# end
 println("\nSpartacus:")
-for i in 1:length(tot_ts)
-    print("($(i+MINHEIGHT-1),$(tot_ts[i]))")
-end
+println(_spartacus_str)
+# for i in 1:length(tot_ts)
+#     print("($(i+MINHEIGHT-1),$(tot_ts[i]))")
+# end
 println("\nHybrid:")
-for i in 1:length(tot_th)
-    print("($(i+MINHEIGHT-1),$(tot_th[i]))")
-end
+println(_hybrid_str)
+# for i in 1:length(tot_th)
+#     print("($(i+MINHEIGHT-1),$(tot_th[i]))")
+# end
 println("\n\n")
+
+# write on standard file
+DATA_PATH = joinpath("data", "hybrid")
+mkpath(DATA_PATH)
+
+open(
+    joinpath(
+        DATA_PATH,
+        "size_$(size)_threshold_$(σ_threshold)_problem_$(PROBLEM).tex",
+    ),
+    "w",
+) do io
+    output = """
+    \\documentclass{article}
+    \\usepackage[margin=0.25in]{geometry}
+    \\usepackage{pgfplots}
+    \\pgfplotsset{width=0.9\\textwidth,compat=1.9}
+    \\usepackage{tikz}
+
+    \\begin{document}
+
+    \\begin{tikzpicture}
+    \\centering
+    \\begin{axis}[
+        title={Satisfiability},
+        xlabel={Formula height},
+        ylabel={Time (ns)},
+        xmin=1, xmax=20,
+        legend pos=north west,
+        ymajorgrids=true,
+        grid style=dashed,
+    ]
+
+    \\addplot[
+        color=blue,
+        mark=square
+    ] coordinates {
+
+    };
+
+    \\addplot[
+        color=red,
+        mark=square
+    ] coordinates {
+
+    };
+
+    \\addplot[
+        color=green,
+        mark=square
+    ] coordinates {
+
+    };
+    \\legend{embedding, spartacus, hybrid}
+        
+    \\end{axis}
+    \\end{tikzpicture}
+
+    \\end{document}
+    """
+
+    println(io, output)
+end
