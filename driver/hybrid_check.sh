@@ -30,7 +30,7 @@ for file in "${TRANSFORMATION_BASE_FILES[@]}"; do
                             --nformulae 10000 \
                             --problem "${problem}" \
                             --rng 676 \
-                            --tbasefolder "${file}" \
+                            --tfbasefolder "${file}" \
                             >"$logfile" 2>&1 &
                     done
                 done
