@@ -1,3 +1,4 @@
+using Base.Threads
 using BenchmarkTools
 using Random
 using StatsBase
@@ -20,37 +21,58 @@ ROOT_WORLD=SoleLogics.World(1)
 #     any(map(m -> check(LazyCheckAlgorithm(), φ, m, ROOT_WORLD), e))
 # end
 
-function sat(φ::SyntaxTree, e::Vector{KripkeStructure})
-    for m in e
-        check(ShortestLazyCheckAlgorithm(), φ, m, ROOT_WORLD) && return true
+# function sat(φ::SyntaxTree, e::Vector{KripkeStructure})
+#     for m in e
+#         check(ShortestLazyCheckAlgorithm(), φ, m, ROOT_WORLD) && return true
+#     end
+#     return false
+# end
+
+function embed(φ::SyntaxTree, e::Vector{KripkeStructure})
+    answers = zeros(Bool, length(e))
+
+    @threads for i in eachindex(e)
+        answers[i] = check(ShortestLazyCheckAlgorithm(), φ, e[i], ROOT_WORLD)
     end
-    return false
+    
+    return answers
 end
+
+sat(φ::SyntaxTree, e::Vector{KripkeStructure}) = any(embed(φ, e))
 
 hsat(φ::SyntaxTree, e::Vector{KripkeStructure}) = sat(φ, e) ? true : ssat(φ)
 
+# function ent(φ1::SyntaxTree, φ2::SyntaxTree, e::Vector{KripkeStructure})
+#     for m in e
+#         if check(ShortestLazyCheckAlgorithm(), φ1, m, ROOT_WORLD) &&
+#             !check(ShortestLazyCheckAlgorithm(), φ2, m, ROOT_WORLD)
+#             return false
+#         end
+#     end
+#     return true
+# end
+
 function ent(φ1::SyntaxTree, φ2::SyntaxTree, e::Vector{KripkeStructure})
-    for m in e
-        if check(ShortestLazyCheckAlgorithm(), φ1, m, ROOT_WORLD) &&
-            !check(ShortestLazyCheckAlgorithm(), φ2, m, ROOT_WORLD)
-            return false
-        end
-    end
-    return true
+    temp = embed(φ1, e)
+    return (temp .& embed(φ2, e)) == temp
 end
 
 function hent(φ1::SyntaxTree, φ2::SyntaxTree, e::Vector{KripkeStructure})
     return ent(φ1, φ2, e) ? sent(φ1, φ2) : false
 end
 
+# function eqv(φ1::SyntaxTree, φ2::SyntaxTree, e::Vector{KripkeStructure})
+#     for m in e
+#         if check(ShortestLazyCheckAlgorithm(), φ1, m, ROOT_WORLD) !=
+#             check(ShortestLazyCheckAlgorithm(), φ2, m, ROOT_WORLD)
+#             return false
+#         end
+#     end
+#     return true
+# end
+
 function eqv(φ1::SyntaxTree, φ2::SyntaxTree, e::Vector{KripkeStructure})
-    for m in e
-        if check(ShortestLazyCheckAlgorithm(), φ1, m, ROOT_WORLD) !=
-            check(ShortestLazyCheckAlgorithm(), φ2, m, ROOT_WORLD)
-            return false
-        end
-    end
-    return true
+    return embed(φ1, e) == embed(φ2, e)
 end
 
 function heqv(φ1::SyntaxTree, φ2::SyntaxTree, e::Vector{KripkeStructure})

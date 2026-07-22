@@ -13,7 +13,6 @@ using StatsBase
 include(joinpath("utilities", "lazy_check.jl"))
 include(joinpath("utilities", "spartacus.jl"))
 
-data_dir = joinpath("data", "transformation_base_exactly_30_worlds")
 
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
@@ -93,6 +92,9 @@ NFORMULAE = settings["nformulae"]
 
 PROBLEM = settings["problem"]
 rng = Xoshiro(settings["rng"])
+
+_tfbasefolder = settings["tfbasefolder"]
+data_dir = joinpath("data", "$(_tfbasefolder)")
 
 model_path = joinpath(
     data_dir,
