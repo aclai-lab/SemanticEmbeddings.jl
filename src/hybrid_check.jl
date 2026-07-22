@@ -13,7 +13,6 @@ using StatsBase
 include(joinpath("utilities", "lazy_check.jl"))
 include(joinpath("utilities", "spartacus.jl"))
 
-
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
 
@@ -166,10 +165,40 @@ tot_te = zeros(Float64, MAXHEIGHT - MINHEIGHT + 1)
 tot_ts = zeros(Float64, MAXHEIGHT - MINHEIGHT + 1)
 tot_th = zeros(Float64, MAXHEIGHT - MINHEIGHT + 1)
 
-FORMULA_PAIRS = [[] for _ in MINHEIGHT:MAXHEIGHT]
+# uncomment if you want to pre-allocate formulae
+# FORMULA_PAIRS = [[] for _ in MINHEIGHT:MAXHEIGHT]
+# for h in MINHEIGHT:MAXHEIGHT
+#     for i in 1:NFORMULAE
+#         φ1 = randformula(
+#             rng,
+#             h,
+#             Σ,
+#             os;
+#             opweights=StatsBase.uweights(length(os)),
+#             basecase=aotpicker,
+#             mode=:exactheight,
+#         )
+#         φ2 = randformula(
+#             rng,
+#             h,
+#             Σ,
+#             os;
+#             opweights=StatsBase.uweights(length(os)),
+#             basecase=aotpicker,
+#             mode=:exactheight,
+#         )
+#         push!(FORMULA_PAIRS[h], (φ1, φ2))
+#     end
+# end
 
 for h in MINHEIGHT:MAXHEIGHT
+    println("Height: $h")
+    te = 0
+    ts = 0
+    th = 0
     for i in 1:NFORMULAE
+        # uncomment if you want to pre-allocate formulae
+        # φ1, φ2 = FORMULA_PAIRS[h][i]
         φ1 = randformula(
             rng,
             h,
@@ -188,17 +217,6 @@ for h in MINHEIGHT:MAXHEIGHT
             basecase=aotpicker,
             mode=:exactheight,
         )
-        push!(FORMULA_PAIRS[h], (φ1, φ2))
-    end
-end
-
-for h in MINHEIGHT:MAXHEIGHT
-    println("Height: $h")
-    te = 0
-    ts = 0
-    th = 0
-    for i in 1:NFORMULAE
-        φ1, φ2 = FORMULA_PAIRS[h][i]
 
         if PROBLEM == :SAT
             t0 = time_ns()
