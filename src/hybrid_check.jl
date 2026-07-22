@@ -304,14 +304,6 @@ open(
     "w",
 ) do io
     output = """
-    \\documentclass{article}
-    \\usepackage[margin=0.25in]{geometry}
-    \\usepackage{pgfplots}
-    \\pgfplotsset{width=0.9\\textwidth,compat=1.9}
-    \\usepackage{tikz}
-
-    \\begin{document}
-
     \\begin{tikzpicture}
     \\centering
     \\begin{axis}[
@@ -348,8 +340,6 @@ open(
         
     \\end{axis}
     \\end{tikzpicture}
-
-    \\end{document}
     """
 
     println(io, output)
