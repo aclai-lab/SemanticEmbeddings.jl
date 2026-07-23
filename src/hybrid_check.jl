@@ -319,7 +319,7 @@ mkpath(DATA_PATH)
 open(
     joinpath(
         DATA_PATH,
-        "size_$(SIZE)_threshold_$(σ_threshold)_problem_$(PROBLEM).tex",
+        "system_$(SYSTEM)_size_$(SIZE)_threshold_$(σ_threshold)_problem_$(PROBLEM).tex",
     ),
     "w",
 ) do io
