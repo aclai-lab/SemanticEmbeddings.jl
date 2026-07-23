@@ -1,7 +1,7 @@
 #!/bin/bash
 
 TRANSFORMATION_BASE_FILES=(transformation_base_uniform_until_15)
-SYSTEMS=(K)
+SYSTEMS=(S4)
 PROBLEMS=(SAT EQUIV ENTAIL)
 SIZES=(8 16 32 64 128 256 512 1024)
 SIMILARITY_MEASURES=(cosine)
@@ -22,7 +22,7 @@ for problem in "${PROBLEMS[@]}"; do
                     for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
                         echo "Running problem=$problem system=$system measure=$measure threshold=$threshold size=$size"
 
-                        logfile="${logfolder}/hc_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
+                        logfile="${logfolder}/hc_system_${system}_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
 
                         julia --project=. src/hybrid_check.jl \
                             --filesize 1100 \
@@ -60,7 +60,7 @@ for problem in "${PROBLEMS[@]}"; do
                     for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
                         echo "Running problem=$problem system=$system measure=$measure threshold=$threshold size=$size"
 
-                        logfile="${logfolder}/hc_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
+                        logfile="${logfolder}/hc_system_${system}_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
 
                         julia --project=. src/hybrid_check.jl \
                             --filesize 1100 \
