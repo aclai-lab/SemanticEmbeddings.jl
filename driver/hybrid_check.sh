@@ -1,11 +1,10 @@
 #!/bin/bash
 
 TRANSFORMATION_BASE_FILES=(transformation_base_uniform_until_15)
-SYSTEMS=(K K4 T S4)
+SYSTEMS=(K K4 T S4) # K already done
 PROBLEMS=(SAT EQUIV ENTAIL)
-SIZES=(8) # 16 32 64 128 256 512 1024)
 SIMILARITY_MEASURES=(cosine)
-SIMILARITY_THRESHOLDS=(0.6) # 0.7 0.8 0.9 0.95 0.99)
+SIMILARITY_THRESHOLDS=(0.6 0.7 0.8 0.9 0.95 0.99)
 
 logfolder="logs/hybrid_check"
 mkdir -p "${logfolder}"
@@ -20,7 +19,7 @@ for problem in "${PROBLEMS[@]}"; do
                     for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
                         echo "Running system=$system measure=$measure threshold=$threshold size=$size"
 
-                        logfile="${logfolder}/hc_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
+                        logfile="${logfolder}/hc_system_${system}_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
 
                         julia --project=. src/hybrid_check.jl \
                             --filesize 1100 \
@@ -40,7 +39,6 @@ for problem in "${PROBLEMS[@]}"; do
         done
     done
 
-    # wait here, because the server's resources are limited
     wait
 
     SIZES=(512 1024)
@@ -52,7 +50,7 @@ for problem in "${PROBLEMS[@]}"; do
                     for threshold in "${SIMILARITY_THRESHOLDS[@]}"; do
                         echo "Running system=$system measure=$measure threshold=$threshold size=$size"
 
-                        logfile="${logfolder}/hc_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
+                        logfile="${logfolder}/hc_system_${system}_size_${size}_threshold_${threshold}_maxheight_20_nformulae_10000_problem_${problem}_file_${file}.log"
 
                         julia --project=. src/hybrid_check.jl \
                             --filesize 1100 \
