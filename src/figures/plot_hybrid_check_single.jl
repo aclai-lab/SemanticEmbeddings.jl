@@ -1,6 +1,6 @@
-LOGS_PATH = joinpath("logs", "hybrid_check_10000")
+LOGS_PATH = joinpath("logs", "hybrid_check")
 
-OUTPUT_PATH = joinpath("results", "hybrid_check_10000")
+OUTPUT_PATH = joinpath("results", "hybrid_check")
 mkpath(OUTPUT_PATH)
 
 # set your size and threshold here;

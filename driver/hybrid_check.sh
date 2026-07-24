@@ -1,6 +1,6 @@
 #!/bin/bash
 
-TRANSFORMATION_BASE_FILES=(transformation_base_uniform_until_15)
+TRANSFORMATION_BASE_FILES=(transformation_base)
 PROBLEMS=(SAT EQUIV ENTAIL)
 SIMILARITY_MEASURES=(cosine)
 SIMILARITY_THRESHOLDS=(0.6 0.99)

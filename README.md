@@ -89,7 +89,7 @@ adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls
 ```
 
 The filename above means that the `.jls` file can be deserialized to obtain the
-1100 Kripke models associated to the logical system K, the cosine similarity
+1100 Kripke models associated with the logical system K, the cosine similarity
 measure, and the sigma threshold 0.99.
 
 Other files are generated, starting with `adv_form`, `adv_matrix` and `adv_iterations`;
@@ -97,7 +97,7 @@ they are dumps related to the formulae generated in the process of creating the
 transformation base, the final boolean matrix and the number of iterations needed
 at each step to insert a new (formula, model) pair.
 
-Note that we provide the `transformation_base` folder already filles with the 
+Note that we provide the `transformation_base` folder already filled with the 
 files required to run the following steps; hence, the first step just described
 is optional.
 
@@ -109,4 +109,18 @@ To reproduce Fig. 3 and 5, simply run `src/figures/table_summary_plot`;
 you need to isolate the `.jls` files associated with the tables you want to plot,
 and place them in the `tablenames` collection at the top of the file.
 
+Finally, run `bash driver/hybrid_check.sh` to benchmark the performance of
+spartacus model checker, against our strategy on various configurations.
+In particular, each configuration of parameters can be adjusted by updating
+the top of the file.
 
+By default, the following combinations are tested:
+- every system (K, K4, T, S),
+- 10 000 formulae,
+- two sigma values (0.6 and 0.99),
+- the sizes 8, 16, 32, 64 and 128 of the transformation base.
+
+After the computation finished, you can use `plot_hybrid_check_single.jl` to 
+generate every individual tikzpicture of Fig. 4; the system, size and sigma
+threshold are set in the header of the file, while the three corresponding 
+tikzpictures (1 for each problem) are written in `results/hybrid_check`.
