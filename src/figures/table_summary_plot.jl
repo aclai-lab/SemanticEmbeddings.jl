@@ -24,27 +24,7 @@ SAVE_PATH = joinpath("results", "errors")
 # 3rd index: models (sigma 0.6, 0.7, 0.8, 0.9, 0.99)
 # 4th index: tp, tn, fp, fn
 tablenames = [
-    # tables_uniform_until_30
-    # "sat_eqv_ent_table_07_21_17_05_30_size_8_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_07_02_size_16_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_09_30_size_32_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_15_24_size_64_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_27_01_size_128_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_36_17_size_192_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_43_38_size_256_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_15_47_size_320_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_20_29_size_384_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_24_44_size_448_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_28_18_size_512_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_33_36_size_576_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_36_05_size_640_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_38_59_size_704_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_44_52_size_832_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_49_28_size_896_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_52_46_size_960_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_21_17_57_08_size_1024_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-
-    # tables_uniform_until_15
+     # put your tables here; similarly to the following
     "sat_eqv_ent_table_07_21_14_41_36_size_8_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
     "sat_eqv_ent_table_07_21_14_42_41_size_16_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
     "sat_eqv_ent_table_07_21_14_27_02_size_32_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
@@ -65,7 +45,7 @@ tablenames = [
     "sat_eqv_ent_table_07_21_15_27_48_size_1024_nformulae_10000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
 ]
 
-tables = deserialize.(joinpath.("data", "tables_uniform_until_15", tablenames))
+tables = deserialize.(joinpath.("data", "tables", tablenames))
 
 thresholds = [0.60, 0.70, 0.80, 0.90, 0.95, 0.99]
 xs = [

@@ -105,4 +105,8 @@ Now, run `bash driver/make_sat_equiv_ent_tables.sh` to fill the `data/tables` fo
 What you have at this moment is a series of LaTeX tables similar to Tab. 1;
 you can manually aggregate them together to compose the table in the summary section.
 
+To reproduce Fig. 3 and 5, simply run `src/figures/table_summary_plot`;
+you need to isolate the `.jls` files associated with the tables you want to plot,
+and place them in the `tablenames` collection at the top of the file.
+
 
