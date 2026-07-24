@@ -47,6 +47,8 @@ We are ready to reproduce the results of the article.
 ### Structure of the Project
 
 This is the overall structure of the project.
+The scripts in the `src` folder can be used to generate every figure, but we 
+suggest to launch them via the three drivers we provide (see the next section).
 
 ```
 root
@@ -77,19 +79,7 @@ root
     └── similarities_snippet.jl # scratchpad for computing similarities on the fly
 ```
 
-`src` contains all the scripts needed to reproduce our results.
-
-`drivers` contains the logic for automating the execution of multiple scripts.
-
-`data` contains intermediate results and checkpoints, and can be ignored.
-
-`results` contains all the final products produced by a script.
-
-`logs` collects various monitoring prints forwarded by the experiments.
-
 ### Steps to Reproduce our Results
-
-These are the exact steps for reproducing our experiments.
 
 First of all, adjust the similarity thresholds in 
 `drivers/make_many_transformation_bases` and execute it; we decided to search 

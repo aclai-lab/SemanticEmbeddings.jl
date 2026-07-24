@@ -5,17 +5,11 @@
 # base, and vary the similarity threshold sigma.
 #
 # please, see the pseudocode in the article
-#
-# this is quite a rude driver, not checking for "pressures" such as memory
-# and number of spawned jobs; however, it is really simple;
-# please do not execute this without understanding the (simple) logic
 
 SIMILARITY_MEASURES=(cosine) # (cosine manhattan euclid hamming jaccard sorensendice bhattacharyya)
-SIMILARITY_THRESHOLDS=(0.6 0.65 0.7) # (0.99 0.98 0.97 0.96 0.95 0.94 0.93 0.92 0.91 0.90)
+SIMILARITY_THRESHOLDS=(0.6 0.7 0.8 0.9 0.95 0.99)
 
-# SYSTEMS=(K T S4 K4 B D S5)
-# SYSTEMS=(K T S4 S5)
-SYSTEMS=(K)
+SYSTEMS=(K K4 T S4)
 
 logfolder="logs/transformation_base"
 mkdir -p ${logfolder}
@@ -29,10 +23,10 @@ for system in "${SYSTEMS[@]}"; do
             logfile="${logfolder}/transformation_base_system_${system}_smeasure_${measure}_sthreshold_${threshold}.log"
 
             julia --project=. src/make_transformation_base.jl \
-                --worlds 30 \
+                --worlds 15 \
                 --modaldepth 10 \
                 --height 20 \
-                --size 1000 \
+                --size 1100 \
                 --simmeasure "${measure}" \
                 --simthreshold "${threshold}" \
                 --maxiters 1000 \
