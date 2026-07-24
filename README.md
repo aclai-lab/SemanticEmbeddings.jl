@@ -81,70 +81,28 @@ root
 
 ### Steps to Reproduce our Results
 
-First of all, adjust the similarity thresholds in 
-`drivers/make_many_transformation_bases` and execute it; we decided to search 
-all the similarities between $0.6$ and $0.99$ with a step of $0.05$ (the last 
-step is rounded down from $1.0$).
+Run `bash driver/make_many_transformation_bases.sh` to fill `data/transformation_base`
+with many binary files shaped as follows:
 
-The folder `data/transformation_base` is created and filled with binary files 
-shaped similarly to `adv_matrix_system_K_n_1000_smeasure_cosine_similarity_650.jls`.
-
-The mentioned example indicates a boolean matrix having `n` rows and `n` models,
-obtained by considering the cosine similarity with a threshold of `0.65` (and 
-the logical system leveraged is `K`).
-
-Similar file names can be leveraged for loading the exact generated formulae
-(`adv_form`), models (`adv_emb`) or the number of generative trials at each step 
-(`adv_iterations`).
-
-Now, run:
-
-```bash
-julia --project=. -i src/plot_transformation_base_iterations.jl \
-    --sim_min 0.60 \
-    --sim_max 1.00 \
-    --sim_step 0.05 \
-    --sim_measure cosine \
-    --size 1000
-    --system K
+```
+adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls
 ```
 
-to generate the cumulative sum of trials for each 
-`adv_iterations_system_K_n_1000_cosine_similarity_X.jls`, with `X` 
-between $0.6$ and $0.99$ and a step of $0.05$.
+The filename above means that the `.jls` file can be deserialized to obtain the
+1100 Kripke models associated to the logical system K, the cosine similarity
+measure, and the sigma threshold 0.99.
 
-Finally, create the final table by running:
+Other files are generated, starting with `adv_form`, `adv_matrix` and `adv_iterations`;
+they are dumps related to the formulae generated in the process of creating the 
+transformation base, the final boolean matrix and the number of iterations needed
+at each step to insert a new (formula, model) pair.
 
-```bash
-julia --project=. src/sat_quality_assessment.jl -t1
-```
+Note that we provide the `transformation_base` folder already filles with the 
+files required to run the following steps; hence, the first step just described
+is optional.
 
-The flag `-t` regulates the number of threads. We suggest a high number, if 
-possible.
+Now, run `bash driver/make_sat_equiv_ent_tables.sh` to fill the `data/tables` folder.
+What you have at this moment is a series of LaTeX tables similar to Tab. 1;
+you can manually aggregate them together to compose the table in the summary section.
 
-
-### General Usage
-
-Each script can be manually executed by following the instructions provided 
-by the automatic helper:
-
-```bash
-julia src/script_name.jl --help
-```
-
-These are the calls you need to know. Note that sometimes a driver is called 
-to orchestrate the spawn of many processes.
-
-- Creation of a transformation base of size $1000 \times 1000$ and similarities 
-ranging from $0.90$ to $0.99$: 
-
-```bash
-bash driver/make_many_transformatin_bases.sh
-```
-
-- Quantitative plots associated with the transformation base: 
-
-```bash
-julia --project=. src/plot_transformation_base_iterations.jl --sim_min 0.90 --sim_max 0.99 --sim_step 0.01 --size 1000`
-```
 
