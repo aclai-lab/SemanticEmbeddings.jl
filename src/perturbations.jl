@@ -12,8 +12,7 @@ rng = Xoshiro(382)
 # preamble to create a pool of formulae
 ROOT_WORLD = SoleLogics.World(1)
 AP = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
-AOT = vcat(AP, [⊤, ⊥])
-aotpicker = (rng) -> StatsBase.sample(rng, AOT, StatsBase.uweights(length(aot)))
+aotpicker = (rng) -> StatsBase.sample(rng, AP, StatsBase.uweights(length(AP)))
 
 UNARY_CONNECTIVES = Vector{Connective}([¬, ◊, □])
 BINARY_CONNECTIVES = Vector{Connective}([∧, ∨, →])
@@ -76,6 +75,14 @@ function perturb_formula(rng, φ::SyntaxTree, target_height)
     # later, we will rebuild this path, but considering a perturbation
     candidates = Vector{Vector{Int}}()
 
+    _height = height(φ)
+    if target_height > _height
+        # we impose that the height must be suitable!
+        # uncomment to log how many times this happens
+        # @warn "Target height: $(target_height); but height(φ) is $(_height)"
+        target_height = _height
+    end
+
     function collect!(node, current_height, path)
         if current_height == target_height
             push!(candidates, copy(path))
@@ -123,16 +130,8 @@ function perturb_node(rng, node)
 
     # literal
     if isempty(_children)
-        if tok isa Atom || tok isa BooleanTruth
-            newtok = sample(rng, filter(!=(tok), AOT))
-
-            if newtok isa BooleanTruth
-                # the rebuilder tries to convert this to an Atom, which is illegal!
-                # from a syntactical perspective, this is fine
-                return syntaxstring(newtok)
-            else
-                return newtok
-            end
+        if tok isa Atom 
+            return sample(rng, filter(!=(tok), AP))
         else
             return node
         end
@@ -161,3 +160,5 @@ PERTURBED_FORMULAE = [
     [perturb_formula(rng, φ, rand(rng, (2 * i - 1):(2 * i))) for φ in FORMULAE]
     for i in eachindex(NBINS)
 ]
+
+
