@@ -1,0 +1,163 @@
+using Random
+using StatsBase
+
+using SoleLogics
+using SoleReasoners
+
+include(joinpath("utilities", "similarities.jl"))
+include(joinpath("utilities", "lazy_check.jl"))
+
+rng = Xoshiro(382)
+
+# preamble to create a pool of formulae
+ROOT_WORLD = SoleLogics.World(1)
+AP = SoleLogics.Atom.(["p", "q", "r", "s", "t"])
+AOT = vcat(AP, [⊤, ⊥])
+aotpicker = (rng) -> StatsBase.sample(rng, AOT, StatsBase.uweights(length(aot)))
+
+UNARY_CONNECTIVES = Vector{Connective}([¬, ◊, □])
+BINARY_CONNECTIVES = Vector{Connective}([∧, ∨, →])
+CONNECTIVES = Vector{Connective}([UNARY_CONNECTIVES..., BINARY_CONNECTIVES...])
+
+MIN_HEIGHT = 10
+MAX_HEIGHT = 20
+
+# utility to create a new pool of formulae
+new_formula =
+    (min_height, max_height) -> randformula(
+        rng,
+        rand(rng, min_height:max_height),
+        AP,
+        CONNECTIVES;
+        maxmodaldepth=max_height,
+        mode=:exactheight,
+        basecase=aotpicker,
+    )
+
+# utility to retrieve the modal height of a formula (this is more general)
+function height_of_property(
+    φ::SyntaxTree; contribution_logic=token -> token == DIAMOND || token == BOX
+)::Int
+    ch = SoleLogics.children(φ)
+    current_token = SoleLogics.token(φ)
+    contribution = contribution_logic(current_token) == true ? 1 : 0
+
+    if isempty(ch)
+        return 0
+    else
+        return contribution + maximum(
+            height_of_property.(ch; contribution_logic=contribution_logic)
+        )
+    end
+end
+
+modal_height(φ) = height_of_property(φ)
+
+NFORMULAE = 1000
+FORMULAE = [new_formula(MIN_HEIGHT, MAX_HEIGHT) for _ in 1:NFORMULAE]
+
+# julia> mean(height.(FORMULAE))
+# 14.851
+#
+# julia> mean(modal_height.(FORMULAE))
+# 5.275
+
+# this collection will contain the original formulae, perturbed at different
+# heights;
+# each bin perturbs a set of formulae at heights (i*2-1) and i*2
+NBINS = collect(1:10)
+PERTURBED_FORMULAE = [FORMULAE for i in eachindex(NBINS)]
+
+# perturb one random node at height target_height
+function perturb_formula(rng, φ::SyntaxTree, target_height)
+    # it is not immediate to deal with pointers an inject a new node within
+    # a SoleLogics structure; it is a dirty solution.
+    # Instead, we collect integers encoding a path in the tree;
+    # later, we will rebuild this path, but considering a perturbation
+    candidates = Vector{Vector{Int}}()
+
+    function collect!(node, current_height, path)
+        if current_height == target_height
+            push!(candidates, copy(path))
+        end
+
+        next_height = current_height + 1
+
+        for (i, ch) in enumerate(SoleLogics.children(node))
+            push!(path, i)
+            collect!(ch, next_height, path)
+            pop!(path)
+        end
+    end
+
+    collect!(φ, 0, Int[])
+
+    if isempty(candidates)
+        println("No perturbation can be appliead at height $(target_height)")
+    end
+
+    chosen = rand(rng, candidates)
+
+    # we want to rebuild the chosen node (see perturb_node)
+    function rebuild(node, path)
+        if isempty(path)
+            return perturb_node(rng, node)
+        end
+
+        _children = collect(SoleLogics.children(node))
+
+        i = first(path)
+        _children[i] = rebuild(_children[i], path[2:end])
+
+        return typeof(node)(SoleLogics.token(node), _children...)
+    end
+
+    return rebuild(φ, chosen)
+end
+
+# perturb the current node; this must be called by a function managing 
+# the re-building of a formula tree
+function perturb_node(rng, node)
+    tok = SoleLogics.token(node)
+    _children = SoleLogics.children(node)
+
+    # literal
+    if isempty(_children)
+        if tok isa Atom || tok isa BooleanTruth
+            newtok = sample(rng, filter(!=(tok), AOT))
+
+            if newtok isa BooleanTruth
+                # the rebuilder tries to convert this to an Atom, which is illegal!
+                # from a syntactical perspective, this is fine
+                return syntaxstring(newtok)
+            else
+                return newtok
+            end
+        else
+            return node
+        end
+    end
+
+    # unary operator
+    if length(_children) == 1
+        if tok in UNARY_CONNECTIVES
+            newtok = sample(rng, filter(!=(tok), UNARY_CONNECTIVES))
+            return typeof(node)(newtok, _children[1])
+        end
+    end
+
+    # binary operator
+    if length(_children) == 2
+        if tok in BINARY_CONNECTIVES
+            newtok = sample(rng, filter(!=(tok), BINARY_CONNECTIVES))
+            return typeof(node)(newtok, _children[1], _children[2])
+        end
+    end
+
+    return node
+end
+
+PERTURBED_FORMULAE = [
+    [perturb_formula(rng, φ, rand(rng, (2 * i - 1):(2 * i))) for φ in FORMULAE]
+    for i in eachindex(NBINS)
+]
