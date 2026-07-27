@@ -84,8 +84,18 @@ root
 
 ### Steps to Reproduce our Results
 
-Run `bash driver/make_many_transformation_bases.sh` to fill `data/transformation_base`
-with many binary files shaped as follows:
+First, we need to generate a transformation base. 
+
+Since this step is computationally costly, we provide the serialized results 
+in `data/transformation_base`; hence, this step is optional.
+
+In any case, our results can be reproduced by running `bash driver/make_transformation_bases.sh`;
+we suggest doing so with at least 20 gigabytes of free RAM. 
+The execution time on modern commodity hardware ranges between 30 minutes and 
+three hours.
+
+Executing the driver above fills the folder `data/transformation_base` with 
+many binary files shaped as follows:
 
 ```
 adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls
