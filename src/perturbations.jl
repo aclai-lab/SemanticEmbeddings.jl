@@ -1,8 +1,17 @@
+using Base.Threads
 using Random
+using Serialization
 using StatsBase
+using StatsPlots
+using PGFPlotsX
 
 using SoleLogics
 using SoleReasoners
+
+OUTPUT_DIR = joinpath("results", "similarities")
+mkpath(OUTPUT_DIR)
+
+pgfplotsx()
 
 include(joinpath("utilities", "similarities.jl"))
 include(joinpath("utilities", "lazy_check.jl"))
@@ -66,6 +75,7 @@ FORMULAE = [new_formula(MIN_HEIGHT, MAX_HEIGHT) for _ in 1:NFORMULAE]
 # each bin perturbs a set of formulae at heights (i*2-1) and i*2
 NBINS = collect(1:10)
 PERTURBED_FORMULAE = [FORMULAE for i in eachindex(NBINS)]
+PERTURBED_SIMILARITIES = [zeros(NFORMULAE) for i in eachindex(NBINS)]
 
 # perturb one random node at height target_height
 function perturb_formula(rng, φ::SyntaxTree, target_height)
@@ -130,7 +140,7 @@ function perturb_node(rng, node)
 
     # literal
     if isempty(_children)
-        if tok isa Atom 
+        if tok isa Atom
             return sample(rng, filter(!=(tok), AP))
         else
             return node
@@ -161,4 +171,55 @@ PERTURBED_FORMULAE = [
     for i in eachindex(NBINS)
 ]
 
+# deserialize all the necessary models
+EMB_DIR = joinpath("data", "transformation_base")
+
+models = deserialize(
+    joinpath(
+        EMB_DIR,
+        "adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls",
+    ),
+)
+
+for bin_id in eachindex(NBINS)
+    println("Starting bin #$(bin_id)")
+
+    @threads for f_id in eachindex(FORMULAE)
+        # get the formula pair
+        f_original = FORMULAE[f_id]
+        f_perturbed = PERTURBED_FORMULAE[bin_id][f_id]
+
+        # transform the formula pair in a pair of boolean values
+        b_original = map(
+            m -> check(LazyCheckAlgorithm(), f_original, m, ROOT_WORLD), models
+        )
+        b_perturbed = map(
+            m -> check(LazyCheckAlgorithm(), f_perturbed, m, ROOT_WORLD), models
+        )
+
+        _similarity = cosine_similarity(b_original, b_perturbed)
+
+        PERTURBED_SIMILARITIES[bin_id][f_id] = _similarity
+
+        println("Bin id: $bin_id ; F id: $f_id")
+    end
+end
+
+
+p = boxplot(
+    PERTURBED_SIMILARITIES;
+    fillcolor = "purple",
+    fillalpha = 0.45,
+    linecolor = "black",
+    outliers = true,
+    # framestyle = "box",
+    grid = false,
+    legend = false,
+    labels = string.(1:10),
+    xlabel = "Perturbation level",
+    ylabel = "Similarity",
+)
+
+savefig(p, joinpath(OUTPUT_DIR, "similarity_boxplot.tex"))
+savefig(p, joinpath(OUTPUT_DIR, "similarity_boxplot.png"))
 
