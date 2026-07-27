@@ -133,8 +133,14 @@ and 5 (`errors_matrix`).
 
 At this point, run `bash driver/hybrid_check.sh` to benchmark the performance of
 spartacus model checker against our strategy on various configurations.
-In particular, each configuration of parameters can be adjusted by updating
-the top of the file.
+
+Note that this step is computationally intensive, and we already provide the 
+artifacts necessary to continue the tutorial in the `logs/hybrid_check` folder.
+
+The driver tries to execute many parameterizations in parallel, in groups 
+separated by a `wait` directive; the user should adjust the number of 
+parameterizations tested in each group, following the instructions at the top 
+of the driver file.
 
 By default, the following combinations are tested:
 - every system (K, K4, T, S),
@@ -142,8 +148,10 @@ By default, the following combinations are tested:
 - two sigma values (0.6 and 0.99),
 - the sizes 8, 16, 32, 64 and 128 of the transformation base.
 
-After the computation finished, you can use `src/figure/plot_hybrid_check_single.jl`
-to generate every individual tikzpicture of Fig. 4; the system, size and sigma
+After the computation finished, you can run 
+`julia --project=. src/figures/plot_hybrid_check_single.jl` to generate every 
+individual tikzpicture of Fig. 4; the system, size and sigma
 threshold are set in the header of the file, while the three corresponding 
 tikzpictures (1 for each problem) are written in `results/hybrid_check`.
+
 
