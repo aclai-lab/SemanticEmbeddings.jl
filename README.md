@@ -17,6 +17,7 @@ If running Windows, or in case of any problem, you can follow the
 To ensure that the proper julia version is set, run:
 
 ```
+juliaup add 1.12
 juliaup default 1.12
 ```
 
@@ -34,7 +35,7 @@ on your machine, in a dedicated folder within this project.
 To do so, run the following from the root folder of the project: 
 
 ```bash
-bash src/utilities/installspartacus.sh src/utilities/`
+bash src/utilities/installspartacus.sh src/utilities/
 ```
 
 If an error message similar to `make: *** [Makefile:4: spartacus] Error 127`
@@ -66,6 +67,7 @@ root
 ├── results
 │   ├── errors # .png, .pdf and .tex related to Fig. 3 and 5
 │   ├── hybrid_check # tikzpictures for each potential subplot of Fig. 4
+│   ├── similarities # tikpicture for the box plot in the appendix
 │   └── tables # .tex tables as in Tab. 1; can be composed to make Tab. 3
 └── src
     ├── figures
@@ -76,6 +78,7 @@ root
     │   └── ... # spartacus, similarities, models generation, lazy check implementation
     ├── hybrid_check.jl # called from driver/hybrid_check
     ├── make_transformation_base.jl # called from driver/make_transformation_bases
+    ├── perturbations.jl # call this to fill `results/similarities`
     └── similarities_snippet.jl # scratchpad for computing similarities on the fly
 ```
 
