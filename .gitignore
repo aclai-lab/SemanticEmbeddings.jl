@@ -30,7 +30,6 @@ JuliaLocalPreferences.toml
 # Data should be provided once for all at the end of the study
 data/**/*.jls
 logs/**/*.log
-results/
 # results/**/*.tex
 
 # Local notes and todos

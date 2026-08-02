@@ -1,7 +1,7 @@
 # Example of usage:
-# julia --project=. src/hybrid_check.jl --filesize 1050 --size 8 --simthreshold 0.99 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 --tfbasefolder transformation_base_exactly_30_worlds
-# julia --project=. src/hybrid_check.jl --filesize 1050 --size 64 --simthreshold 0.90 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 --tfbasefolder transformation_base_exactly_30_worlds
-# julia --project=. src/hybrid_check.jl --filesize 1050 --size 256 --simthreshold 0.60 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 --tfbasefolder transformation_base_exactly_30_worlds
+# julia --project=. src/hybrid_check.jl --filesize 1100 --size 8 --simthreshold 0.99 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 --tfbasefolder transformation_base
+# julia --project=. src/hybrid_check.jl --filesize 1100 --size 64 --simthreshold 0.90 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 --tfbasefolder transformation_base
+# julia --project=. src/hybrid_check.jl --filesize 1100 --size 256 --simthreshold 0.60 --simmeasure cosine --maxheight 20 --system K --nformulae 10000 --problem ENTAIL --rng 676 --tfbasefolder transformation_base
 
 using Base.Threads
 using ArgParse
@@ -20,7 +20,7 @@ function parse_commandline()
         "--filesize"
         help = "Total number of models in the binary checkpoint"
         arg_type = Int
-        default = 1050
+        default = 1100
 
         "--size"
         help = "Total number of models"

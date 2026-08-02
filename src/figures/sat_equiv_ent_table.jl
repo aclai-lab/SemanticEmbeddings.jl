@@ -5,7 +5,7 @@
 # modal height (10 by default)
 #
 # Example of usage
-# julia --project=. -i -t8 src/sat_equiv_ent_table.jl --size 1000 --subsize 64 --simthresholds 0.60 0.7 0.8 0.9 0.95 0.99 --simmeasures cosine cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 8329
+# julia --project=. -i -t8 src/sat_equiv_ent_table.jl --size 1100 --subsize 64 --simthresholds 0.60 0.7 0.8 0.9 0.95 0.99 --simmeasures cosine cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 8329
 
 using Base.Threads
 
@@ -21,10 +21,10 @@ using Serialization
 using SoleLogics
 using SoleReasoners
 
-include(joinpath("utilities", "spartacus.jl"))
-include(joinpath("utilities", "models.jl"))
-include(joinpath("utilities", "similarities.jl"))
-include(joinpath("utilities", "lazy_check.jl"))
+include(joinpath("..", "utilities", "spartacus.jl"))
+include(joinpath("..", "utilities", "models.jl"))
+include(joinpath("..", "utilities", "similarities.jl"))
+include(joinpath("..", "utilities", "lazy_check.jl"))
 
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
@@ -173,7 +173,7 @@ for systemid in eachindex(systems)
                 ) for _ in 1:N
             ]
 
-            push!(newmodels, _models)
+            # push!(newmodels, _models)
         end
 
         push!(newmodels, _models)

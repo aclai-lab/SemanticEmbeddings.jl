@@ -1,18 +1,18 @@
 LOGS_PATH = joinpath("logs", "hybrid_check")
 
-OUTPUT_PATH = joinpath("results", "hybrid_check_nformulae_500")
+OUTPUT_PATH = joinpath("results", "hybrid_check")
 mkpath(OUTPUT_PATH)
 
 # set your size and threshold here;
-system = "K"
-size = 128
+system = "S4"
+size = 32
 sigma = 0.99
 
 # log files containing all the elapsed time are generated;
 # apart the size and threshold set above, all the three problems SAT, EQUIV,
 # and ENTAIL are considered
 logfiles = [
-    "hc_system_$(system)_size_$(size)_threshold_$(round(sigma, digits=2))_maxheight_20_nformulae_500_problem_$(problem)_file_transformation_base_uniform_until_15.log"
+    "hc_system_$(system)_size_$(size)_threshold_$(round(sigma, digits=2))_maxheight_20_nformulae_10000_problem_$(problem)_file_transformation_base_uniform_until_15.log"
     for problem in ["SAT", "EQUIV", "ENTAIL"]
 ]
 
@@ -63,7 +63,7 @@ function fill_plot(
            				% Hybrid:
                         $(hybrid_data)
            			};
-           		\\legend{embedding, spartacus, hybrid}
+           %		\\legend{embedding, spartacus, hybrid}
 
            	\\end{axis}
            \\end{tikzpicture}
