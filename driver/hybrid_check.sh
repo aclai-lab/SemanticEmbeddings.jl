@@ -9,6 +9,13 @@ logfolder="logs/hybrid_check"
 mkdir -p "${logfolder}"
 
 for problem in "${PROBLEMS[@]}"; do
+    # README:
+    # if you want to make the experiments even more granular, you can reduce 
+    # the elements in the SIZES collection and, then, copy-paste the following
+    # nested loops, with the care of separating each part with 
+    # for pid in "${pids[@]}"; do
+    #     wait "$pid"
+    # done
     SIZES=(8 16 32 64 128)
     SYSTEMS=(K)
 

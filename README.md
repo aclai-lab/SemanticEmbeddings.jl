@@ -1,6 +1,6 @@
 # SemanticEmbeddings.jl
 
-Experiments for the submission to AAAI2026.
+Experiments for the submission to AAAI2027.
 
 ### Setup
 
@@ -17,6 +17,7 @@ If running Windows, or in case of any problem, you can follow the
 To ensure that the proper julia version is set, run:
 
 ```
+juliaup add 1.12
 juliaup default 1.12
 ```
 
@@ -25,16 +26,18 @@ Julia REPL (the interactive command line called `read-eval-print loop` in the
 jargon). 
 
 Digit `] instantiate` in the REPL, and press Enter to instantiate the 
-environment.
+environment; note that inserting the character `]` in the REPL is exactly the
+trigger for entering a special menù and manage the dependencies of the project.
 
-You can exit the REPL by executing the command `exit()`.
+You can exit the REPL by entering backspace, thus exiting the `]`, and executing
+the command `exit()`.
 
 Another important step is to have `spartacus` (the SAT solver) installed 
 on your machine, in a dedicated folder within this project.
 To do so, run the following from the root folder of the project: 
 
 ```bash
-bash src/utilities/installspartacus.sh src/utilities/`
+bash src/utilities/installspartacus.sh src/utilities/
 ```
 
 If an error message similar to `make: *** [Makefile:4: spartacus] Error 127`
@@ -66,6 +69,7 @@ root
 ├── results
 │   ├── errors # .png, .pdf and .tex related to Fig. 3 and 5
 │   ├── hybrid_check # tikzpictures for each potential subplot of Fig. 4
+│   ├── similarities # tikpicture for Fig. 6
 │   └── tables # .tex tables as in Tab. 1; can be composed to make Tab. 3
 └── src
     ├── figures
@@ -76,13 +80,24 @@ root
     │   └── ... # spartacus, similarities, models generation, lazy check implementation
     ├── hybrid_check.jl # called from driver/hybrid_check
     ├── make_transformation_base.jl # called from driver/make_transformation_bases
+    ├── perturbations.jl # call this to fill `results/similarities`, obtaining Fig. 6
     └── similarities_snippet.jl # scratchpad for computing similarities on the fly
 ```
 
 ### Steps to Reproduce our Results
 
-Run `bash driver/make_many_transformation_bases.sh` to fill `data/transformation_base`
-with many binary files shaped as follows:
+First, we need to generate a transformation base. 
+
+Since this step is computationally costly, we provide the serialized results 
+in `data/transformation_base`; hence, this step is optional.
+
+In any case, our results can be reproduced by running `bash driver/make_transformation_bases.sh`;
+we suggest doing so with at least 20 gigabytes of free RAM. 
+The execution time on modern commodity hardware ranges between 30 minutes and 
+three hours.
+
+Executing the driver above fills the folder `data/transformation_base` with 
+many binary files shaped as follows:
 
 ```
 adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls
@@ -97,22 +112,33 @@ they are dumps related to the formulae generated in the process of creating the
 transformation base, the final boolean matrix and the number of iterations needed
 at each step to insert a new (formula, model) pair.
 
-Note that we provide the `transformation_base` folder already filled with the 
-files required to run the following steps; hence, the first step just described
-is optional.
+Now, `bash driver/make_sat_equiv_ent_tables.sh` can be optionally run 
+to fill the `data/tables` folder; we already provide our serialized files.
 
-Now, run `bash driver/make_sat_equiv_ent_tables.sh` to fill the `data/tables` folder.
-What you have at this moment is a series of LaTeX tables similar to Tab. 1;
-you can manually aggregate them together to compose the table in the summary section.
+Apart from the serialized files in `data/tables`, running the driver above fills 
+the `results/tables` folder with a series of LaTeX tables similar to Tab. 1.
+You can manually aggregate them together to compose the table in the appendix.
 
-To reproduce Fig. 3 and 5, simply run `src/figures/table_summary_plot`;
-you need to isolate the `.jls` files associated with the tables you want to plot,
-and place them in the `tablenames` collection at the top of the file.
+Now, we can reproduce Fig. 3 and 5 by running `julia --project=. src/figures/table_summary_plot.jl`.
+To do so, we need to isolate the `.jls` files associated with the tables you 
+want to plot, and place them in the `tablenames` collection at the top of the Julia file.
+We already provide a functioning example, leveraging the `.jls` file we obtained
+from the previous step.
 
-Finally, run `bash driver/hybrid_check.sh` to benchmark the performance of
-spartacus model checker, against our strategy on various configurations.
-In particular, each configuration of parameters can be adjusted by updating
-the top of the file.
+Finally, run `julia --project=. src/figures/table_summary_plot.jl` to populate
+`results/errors` with the `.tex` files associated with Fig. 3 (`errors_matrix_sigma_0.6`) 
+and 5 (`errors_matrix`).
+
+At this point, run `bash driver/hybrid_check.sh` to benchmark the performance of
+spartacus model checker against our strategy on various configurations.
+
+Note that this step is computationally intensive, and we already provide the 
+artifacts necessary to continue the tutorial in the `logs/hybrid_check` folder.
+
+The driver tries to execute many parameterizations in parallel, in groups 
+separated by a `wait` directive; the user should adjust the number of 
+parameterizations tested in each group, following the instructions at the top 
+of the driver file.
 
 By default, the following combinations are tested:
 - every system (K, K4, T, S),
@@ -120,7 +146,20 @@ By default, the following combinations are tested:
 - two sigma values (0.6 and 0.99),
 - the sizes 8, 16, 32, 64 and 128 of the transformation base.
 
-After the computation finished, you can use `plot_hybrid_check_single.jl` to 
-generate every individual tikzpicture of Fig. 4; the system, size and sigma
+After the computation finishes, you can run 
+`julia --project=. src/figures/plot_hybrid_check_single.jl` to generate every 
+individual tikzpicture of Fig. 4; the system, size, and sigma
 threshold are set in the header of the file, while the three corresponding 
 tikzpictures (1 for each problem) are written in `results/hybrid_check`.
+
+Fig. 6 in the appendix can be generated by simply running
+`julia --project=. -tX src/perturbations.jl`, replacing X with the number of 
+threads to leverage. 
+
+The resulting plot, is saved at `results/similarities/similarity_boxplot.tex`.
+
+### Additional Notes
+
+The generated graphical artifacts are styled slightly differently from the ones
+proposed in the article. Aspects such as size, colors, marks, or the scale on the 
+y-axis are sometimes manually adjusted in the version embedded in the article.

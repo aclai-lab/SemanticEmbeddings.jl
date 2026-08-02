@@ -21,10 +21,10 @@ using Serialization
 using SoleLogics
 using SoleReasoners
 
-include(joinpath("utilities", "spartacus.jl"))
-include(joinpath("utilities", "models.jl"))
-include(joinpath("utilities", "similarities.jl"))
-include(joinpath("utilities", "lazy_check.jl"))
+include(joinpath("..", "utilities", "spartacus.jl"))
+include(joinpath("..", "utilities", "models.jl"))
+include(joinpath("..", "utilities", "similarities.jl"))
+include(joinpath("..", "utilities", "lazy_check.jl"))
 
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
