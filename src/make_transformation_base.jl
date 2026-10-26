@@ -78,6 +78,8 @@ function parse_commandline()
     return parse_args(settings)
 end
 
+# TODO: the new formula is distant from the others, but should not disrupt 
+# the similarities between models
 """
 Subroutine of [`redundant`](@ref).
 
