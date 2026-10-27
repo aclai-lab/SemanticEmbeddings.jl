@@ -98,6 +98,20 @@ function _redundant_rows(
         end
     end
 
+    # don't say victory yet: now, two models (cols in A) might be closer 
+    # because of the new formula (row) in A
+    cols = [A[1:k, i] for i in 1:(k - 1)]
+
+    for i in 1:(k - 1)
+        for j in (i + 1):(k - 1)
+            if σ_measure(cols[i], cols[j]) >= σ_threshold
+                # the new generated row is unfortunate:
+                # it brings two models closer
+                return k
+            end
+        end
+    end
+
     return nothing
 end
 
@@ -116,6 +130,17 @@ function _redundant_cols(
         current_col = A[1:k, i]
         if σ_measure(current_col, target_col) >= σ_threshold
             return k
+        end
+    end
+
+    # don't say victory yet: see _redundant_rows
+    rows = [A[i, 1:k] for i in 1:(k - 1)]
+
+    for i in 1:(k - 1)
+        for j in (i + 1):(k - 1)
+            if σ_measure(rows[i], rows[j]) >= σ_threshold
+                return k
+            end
         end
     end
 
