@@ -83,12 +83,17 @@ end
 """
 Subroutine of [`redundant`](@ref).
 
-If the `k`-th row is redundant, return `k`. Return `nothing` otherwise.
+If the `k`-th row is redundant, return `k`. 
+Otherwise, if this first preliminary check was ok, also check the other pairs.
+
+If something goes wrong, still return `k`. In other words, we never tell 
+the caller to correct something different than the target.
+
+If everything is ok, return `nothing`. 
 """
 function _redundant_rows(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
 ) where {SimilarityMeasure<:Function}
-    # faster and correct version (this is not obvious!)
     target_row = A[k, 1:k]
 
     for i in 1:(k - 1)
