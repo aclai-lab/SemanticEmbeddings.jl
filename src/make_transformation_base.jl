@@ -123,7 +123,7 @@ end
 """
 Subroutine of [`redundant`](@ref).
 
-If the `k`-th column is redundant, return `k`. Return `nothing` otherwise.
+See [`_redundant_rows`].
 """
 function _redundant_cols(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
