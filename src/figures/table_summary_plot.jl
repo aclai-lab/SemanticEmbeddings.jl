@@ -21,34 +21,55 @@ SAVE_PATH = joinpath("results", "errors")
 # each table is shaped as follows:
 # 1st index: system (default order is K, K4, T, S4)
 # 2st index: type of problem (sat=1, equiv=2, entail=3)
-# 3rd index: models (sigma 0.6, 0.7, 0.8, 0.9, 0.99)
+# 3rd index: models (sigma 0.6, 0.7, 0.8, 0.9, 0.95, then 0.99 or R, which is ignored)
 # 4th index: tp, tn, fp, fn
 tablenames = [
     # put your tables here; similarly to the following
-    "sat_eqv_ent_table_07_27_16_09_17_size_8_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_09_24_size_16_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_09_42_size_32_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_10_13_size_64_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_11_14_size_128_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_12_07_size_192_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_13_04_size_256_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_13_58_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_14_10_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_14_59_size_384_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_15_44_size_448_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_16_31_size_512_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_17_24_size_576_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_17_59_size_640_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_18_24_size_704_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_20_07_size_832_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_20_51_size_896_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_21_12_size_960_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    "sat_eqv_ent_table_07_27_16_21_42_size_1024_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_09_17_size_8_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_09_24_size_16_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_09_42_size_32_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_10_13_size_64_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_11_14_size_128_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_12_07_size_192_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_13_04_size_256_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_13_58_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_14_10_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_14_59_size_384_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_15_44_size_448_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_16_31_size_512_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_17_24_size_576_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_17_59_size_640_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_18_24_size_704_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_20_07_size_832_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_20_51_size_896_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_21_12_size_960_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_07_27_16_21_42_size_1024_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+
+    # "sat_eqv_ent_table_10_29_10_52_52_size_8_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_53_00_size_16_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_53_17_size_32_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_53_39_size_64_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_54_27_size_128_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_55_22_size_192_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_56_14_size_256_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_56_57_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_57_10_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_57_55_size_384_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_58_41_size_448_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_10_59_25_size_512_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_11_00_09_size_576_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_11_00_51_size_640_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_11_01_22_size_704_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_11_02_58_size_832_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_11_03_43_size_896_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_11_04_04_size_960_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+    # "sat_eqv_ent_table_10_29_11_04_43_size_1024_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
 ]
 
 tables = deserialize.(joinpath.("data", "tables", tablenames))
 
-thresholds = [0.60, 0.70, 0.80, 0.90, 0.95, 0.99]
+# the last column (0.99, or R in the v2 tables) is ignored
+thresholds = [0.60, 0.70, 0.80, 0.90, 0.95] # 0.99
 xs = [
     8,
     16,
@@ -158,7 +179,7 @@ fig = plot(
     # legend=:top,
     legend=:none,
     legendcolumns=4,
-    size=(1400, 1900),
+    size=(1400, 1600),
     # the default is way too high
     bottom_margin=0Plots.mm,
 )
