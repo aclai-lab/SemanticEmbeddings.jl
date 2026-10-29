@@ -12,6 +12,7 @@ using StatsBase
 
 include(joinpath("utilities", "lazy_check.jl"))
 include(joinpath("utilities", "spartacus.jl"))
+include(joinpath("utilities", "alternating_formulas.jl"))
 
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
@@ -199,23 +200,22 @@ for h in MINHEIGHT:MAXHEIGHT
     for i in 1:NFORMULAE
         # uncomment if you want to pre-allocate formulae
         # φ1, φ2 = FORMULA_PAIRS[h][i]
-        φ1 = randformula(
+        # height exactly h, with more than h/2 alternated modalities on a path
+        φ1 = randalternatingformula(
             rng,
             h,
             Σ,
             os;
             opweights=StatsBase.uweights(length(os)),
             basecase=aotpicker,
-            mode=:exactheight,
         )
-        φ2 = randformula(
+        φ2 = randalternatingformula(
             rng,
             h,
             Σ,
             os;
             opweights=StatsBase.uweights(length(os)),
             basecase=aotpicker,
-            mode=:exactheight,
         )
 
         if PROBLEM == :SAT
