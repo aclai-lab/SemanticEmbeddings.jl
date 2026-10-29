@@ -53,7 +53,8 @@ end
 
 # see apply_system!
 function _apply_transitivity!(graph::ABSTRACT_GRAPH)
-    return Graphs.transitiveclosure!(graph)
+    # true for adding self-loops
+    return Graphs.transitiveclosure!(graph, true)
 end
 
 # see apply_system!
