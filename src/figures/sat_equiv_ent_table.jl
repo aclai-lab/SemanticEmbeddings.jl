@@ -383,6 +383,7 @@ serialize(joinpath(TABLES_PATH, resultname * ".jls"), results)
 OUTPUT_PATH = joinpath("results", "tables")
 mkpath(OUTPUT_PATH)
 
+# print all the similarities
 open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
     # println(io, "\\begin{table*}[t!]")
     println(io, "\\begin{tabular}{|c|cccccc|cccccc|cccccc|cccccc|}")
@@ -452,3 +453,49 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
     println(io, "\\end{tabular}")
     # println(io, "\\end{table*}")
 end
+
+# only print 0.6 and 0.7 similarity
+# open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
+#     # println(io, "\\begin{table*}[t!]")
+#     println(io, "\\begin{tabular}{|c|cc|cc|cc|}")
+#     println(io, "\\hline")
+#
+#     println(
+#         io,
+#         "\\multirow{2}{*}{System} & \\multicolumn{2}{c|}{Satisfiability} & \\multicolumn{2}{c|}{Equivalence} & \\multicolumn{2}{c|}{Entailment} \\\\",
+#     )
+#
+#     println(
+#         io,
+#         "\\cline{2-7} & \\multicolumn{1}{c|}{\$0.6\$} & \$0.7\$ & \\multicolumn{1}{c|}{\$0.6\$} & \$0.7\$ & \\multicolumn{1}{c|}{\$0.6\$} & \$0.7\$ \\\\",
+#     )
+#
+#     println(io, "\\hline")
+#
+#     for i in eachindex(systems)
+#         println(
+#             io,
+#             join(
+#                 [
+#                     # the very first cell in each row contains the description
+#                     "\\multicolumn{1}{|c|}{$(systems[i])}",
+#                     "&",
+#                     "\\multicolumn{1}{c|}{$(results[i,1,1,4])}",
+#                     "&",
+#                     "$(results[i,1,2,4])",
+#                     "&",
+#                     "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
+#                     "&",
+#                     "$(results[i,2,2,3])",
+#                     "&",
+#                     "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
+#                     "&",
+#                     "$(results[i,3,2,3]) \\\\ \\hline",
+#                 ],
+#                 " ",
+#             ),
+#         )
+#     end
+#     println(io, "\\end{tabular}")
+#     # println(io, "\\end{table*}")
+# end
