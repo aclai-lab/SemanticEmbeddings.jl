@@ -10,7 +10,7 @@
 # driver/make_transformation_bases.sh).
 #
 # Example of usage
-# julia --project=. -i -t8 src/figures/sat_equiv_ent_table_v2.jl --size 1100 --subsize 64 --simthresholds 0.60 0.7 0.8 0.9 0.95 --simmeasures cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 8329
+# julia --project=. -i -t8 src/figures/sat_equiv_ent_table.jl --size 1100 --subsize 64 --simthresholds 0.60 0.7 0.8 0.9 0.95 --simmeasures cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 8329
 
 using Base.Threads
 
@@ -189,7 +189,7 @@ for systemid in eachindex(systems)
             _models = _models[1:N]
         else
             # the _model should be created here
-            nworlds = 30
+            nworlds = 15
             nedges = rand(
                 rngs[systemid], (nworlds - 1):(nworlds * (nworlds - 1))
             )
@@ -217,10 +217,7 @@ for systemid in eachindex(systems)
         N,
         _system;
         maxworlds=rand_max_worlds,
-        maxheight=max_height,
-        maxmodalheight=max_modal_height,
         AP=AP,
-        connectives=connectives,
         ROOT_WORLD=ROOT_WORLD,
     )
     push!(newmodels, _random_models)
@@ -485,6 +482,6 @@ open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
 end
 
 # the huge print
-println()
-println(table)
-println()
+# println()
+# println(table)
+# println()
