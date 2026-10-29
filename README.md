@@ -77,6 +77,7 @@ root
     │   ├── plot_hybrid_check_single.jl # make a single hybrid_check tikzpicture from logs/hybrid_check
     │   └── sat_equiv_ent_table.jl # make many tables similar to Tab. 1
     ├── utilities
+    │   ├── merge_tables.jl # merge many tables from results/tables into the one in the appendix
     │   └── ... # spartacus, similarities, models generation, lazy check implementation
     ├── hybrid_check.jl # called from driver/hybrid_check
     ├── make_transformation_base.jl # called from driver/make_transformation_bases
@@ -117,7 +118,16 @@ to fill the `data/tables` folder; we already provide our serialized files.
 
 Apart from the serialized files in `data/tables`, running the driver above fills 
 the `results/tables` folder with a series of LaTeX tables similar to Tab. 1.
-You can manually aggregate them together to compose the table in the appendix.
+You can aggregate them together to compose the table in the appendix with
+`src/utilities/merge_tables.jl`: paste the names of the `.tex` files to merge
+in the `tablenames` collection at the top of the file (they are looked up in
+`results/tables`, and their order is preserved), then run
+`julia src/utilities/merge_tables.jl`.
+
+Each file becomes a group of rows, labelled with the size read from the
+`_size_<n>_` part of its name; the merged table is printed and saved as
+`results/tables/sat_eqv_ent_table_aggregated_<timestamp>.tex`.
+All the files must have the same sections and columns.
 
 Now, we can reproduce Fig. 3 and 5 by running `julia --project=. src/figures/table_summary_plot.jl`.
 To do so, we need to isolate the `.jls` files associated with the tables you 
