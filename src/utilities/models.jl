@@ -53,7 +53,7 @@ end
 
 # see apply_system!
 function _apply_transitivity!(graph::ABSTRACT_GRAPH)
-    return Graphs.transitiveclosure(graph)
+    return Graphs.transitiveclosure!(graph)
 end
 
 # see apply_system!
