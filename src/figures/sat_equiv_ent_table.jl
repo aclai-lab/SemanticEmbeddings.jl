@@ -41,7 +41,7 @@ function parse_commandline()
             "Total number of of models; serial data is automatically load " *
             "depending on this value."
         arg_type = Int
-        default = 1000
+        default = 10000
 
         "--subsize"
         help =
