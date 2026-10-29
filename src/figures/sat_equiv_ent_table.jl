@@ -1,11 +1,16 @@
 # README
-# This file differs substantially w.r.t sat_equiv_ent_table_old.
-# Now, the generated table has only one row for each system, and formulae are 
-# not divided in group: they only have a maximum height (20 by default) and 
-# modal height (10 by default)
+# This file differs w.r.t. sat_equiv_ent_table.jl only in the last column of
+# each section (Satisfiability, Equivalence, Entailment): instead of the
+# transformation base with similarity threshold 0.99, it is evaluated on a
+# random transformation base (column "R"), obtained with
+# random_transformation_base (see src/utilities/random_transformation_base.jl).
+#
+# The random transformation base of each system has --subsize models, with at
+# most --randmaxworlds worlds each (15 by default, as in
+# driver/make_transformation_bases.sh).
 #
 # Example of usage
-# julia --project=. -i -t8 src/sat_equiv_ent_table.jl --size 1100 --subsize 64 --simthresholds 0.60 0.7 0.8 0.9 0.95 0.99 --simmeasures cosine cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 8329
+# julia --project=. -i -t8 src/figures/sat_equiv_ent_table_v2.jl --size 1100 --subsize 64 --simthresholds 0.60 0.7 0.8 0.9 0.95 --simmeasures cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 8329
 
 using Base.Threads
 
@@ -25,6 +30,7 @@ include(joinpath("..", "utilities", "spartacus.jl"))
 include(joinpath("..", "utilities", "models.jl"))
 include(joinpath("..", "utilities", "similarities.jl"))
 include(joinpath("..", "utilities", "lazy_check.jl"))
+include(joinpath("..", "utilities", "random_transformation_base.jl"))
 
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
@@ -40,15 +46,18 @@ function parse_commandline()
         "--subsize"
         help =
             "Total number of models used; after --size models are load, " *
-            "the first --subsize are considered."
+            "the first --subsize are considered. This is also the number " *
+            "of models in the random transformation base."
         arg_type = Int
         default = -1
 
         "--simthresholds"
-        help = "Similarity thresholds."
+        help =
+            "Similarity thresholds; the random transformation base is " *
+            "always added as the last column."
         arg_type = Float64
         nargs = '+'
-        default = [0.60, 0.70, 0.80, 0.90]
+        default = [0.60, 0.70, 0.80, 0.90, 0.95]
 
         "--simmeasures"
         help =
@@ -56,7 +65,7 @@ function parse_commandline()
             "hamming, jaccard, sorensendice."
         arg_type = Symbol
         nargs = '+'
-        default = [:cosine, :cosine, :cosine, :cosine]
+        default = [:cosine, :cosine, :cosine, :cosine, :cosine]
 
         "--maxheight"
         help = "Maximum height of each formulae"
@@ -67,6 +76,11 @@ function parse_commandline()
         help = "Maximum modal height of each formulae"
         arg_type = Int
         default = 10
+
+        "--randmaxworlds"
+        help = "Maximum number of worlds in the random transformation base."
+        arg_type = Int
+        default = 15
 
         "--systems"
         help = "Logical systems; value con be K, T, S4, K4, B, D, S5."
@@ -112,10 +126,20 @@ simthresholds = settings["simthresholds"]
 simmeasures = settings["simmeasures"]
 systems = settings["systems"]
 
+if length(simthresholds) != length(simmeasures)
+    error("--simthresholds and --simmeasures must have the same length")
+end
+
 nformulae = settings["nformulae"]
 SEED = settings["rng"]
 
 createmodels = settings["createmodels"]
+
+# for each of the following, generate `nformulae` formula pairs
+max_modal_height = settings["maxmodalheight"]
+max_height = settings["maxheight"]
+
+rand_max_worlds = settings["randmaxworlds"]
 
 # deserialize all the necessary models
 data_dir = joinpath("data", "transformation_base")
@@ -125,6 +149,10 @@ data_dir = joinpath("data", "transformation_base")
 # rng = Xoshiro(SEED) # single RNG version
 rngs = [Xoshiro(SEED + i) for i in eachindex(systems)] # one rng per sigma
 
+# the random transformation bases have their own rngs, so that the formulae
+# generated below are exactly the same as in sat_equiv_ent_table.jl
+random_rngs = [Xoshiro(SEED + length(systems) + i) for i in eachindex(systems)]
+
 timestamp_now() = Dates.format(now(), "mm_dd_HH_MM_SS")
 
 ROOT_WORLD = SoleLogics.World(1)
@@ -133,9 +161,15 @@ connectives = Vector{Connective}([∧, ∨, →, ¬, ◊, □])
 aot = vcat(AP, [⊤, ⊥])
 aotpicker = (rng) -> StatsBase.sample(rng, aot, StatsBase.uweights(length(aot)))
 
+# labels of the columns within each section of the table;
+# the last one refers to the random transformation base
+column_labels = vcat(string.(simthresholds), ["R"])
+ncolumns = length(column_labels)
+
 # list of models for each parameterizations
 # ITH_MODELS[1][1] refers to the first (metric, threshold) given for system K
 # ITH_MODELS[2][1] is the first pair of parameterization, but for another system
+# ITH_MODELS[i][end] is the random transformation base for the i-th system
 ITH_MODELS = []
 
 # fill the collection above
@@ -172,19 +206,27 @@ for systemid in eachindex(systems)
                     reachable_from=name(SoleLogics.World(1)),
                 ) for _ in 1:N
             ]
-
-            # push!(newmodels, _models)
         end
 
         push!(newmodels, _models)
     end
 
+    # the last column: a random transformation base with N models
+    _random_models = random_transformation_base(
+        random_rngs[systemid],
+        N,
+        _system;
+        maxworlds=rand_max_worlds,
+        maxheight=max_height,
+        maxmodalheight=max_modal_height,
+        AP=AP,
+        connectives=connectives,
+        ROOT_WORLD=ROOT_WORLD,
+    )
+    push!(newmodels, _random_models)
+
     push!(ITH_MODELS, newmodels)
 end
-
-# for each of the following, generate `nformulae` formula pairs
-max_modal_height = settings["maxmodalheight"]
-max_height = settings["maxheight"]
 
 # all the formulae are stored here
 # ALLFORMULAE = [] # single RNG version
@@ -193,12 +235,9 @@ ALLFORMULAE = [Tuple{Formula,Formula}[] for _ in eachindex(systems)]
 # BEWARE of the encoding:
 # 1st index: system (row of the table)
 # 2nd index: type of problem (sat=1, equiv=2, entail=3)
-# 3rd index: models (sigma 0.6=1, sigma 0.7=2, sigma 0.8=3, sigma 0.9=4)
+# 3rd index: models (one for each similarity threshold, then the random base)
 # 4th index: tp, tn, fp, fn
-#
-# notice how the cardinality of the 3rd index is simmeasures; 
-# simthresholds could be fine too, because the length of the 2 groups must match
-results = zeros(Int64, length(systems), 3, length(simmeasures), 4)
+results = zeros(Int64, length(systems), 3, ncolumns, 4)
 
 # after this loop, `groups` is filled with --noformulae formulae 10 times
 for systemid in eachindex(systems)
@@ -300,11 +339,11 @@ function _do_entail(φ1, φ2, truth_values_1, truth_values_2, system)
 end
 
 # groupid * k(trials) * problemid * modelsid
-const total_work = length(systems) * nformulae * 3 * length(simmeasures)
+const total_work = length(systems) * nformulae * 3 * ncolumns
 
 const done = Atomic{Int}(0)
 
-# delta time at which print 
+# delta time at which print
 const report_every = max(1, total_work ÷ 100)
 
 function maybe_report_progress()
@@ -325,12 +364,12 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
     _system = systems[groupid]
 
     # local accumulator for a triple of (problemid, modelsid, tp/tn/fp/fn)
-    local_acc = zeros(Int64, 3, length(simmeasures), 4)
+    local_acc = zeros(Int64, 3, ncolumns, 4)
 
-    for paramsid in eachindex(simmeasures)
+    for paramsid in 1:ncolumns
         # each system has its own list of models
         # groupid: specific system
-        # paramsid: reference to a specific parameterization
+        # paramsid: reference to a specific parameterization (or the random base)
         models = ITH_MODELS[groupid][paramsid]
 
         for (φ1, φ2) in ALLFORMULAE[groupid]
@@ -340,12 +379,10 @@ PROBLEMS = [_do_sat, _do_equiv, _do_entail]
                 truth_values_1 = map(
                     m -> check(LazyCheckAlgorithm(), φ1, m, ROOT_WORLD),
                     models,
-                    # m -> check(φ1, m, ROOT_WORLD), models
                 )
                 truth_values_2 = map(
                     m -> check(LazyCheckAlgorithm(), φ2, m, ROOT_WORLD),
                     models,
-                    # m -> check(φ2, m, ROOT_WORLD), models
                 )
 
                 tp, tn, fp, fn = problem(
@@ -368,134 +405,86 @@ end
 # choose a descriptive name and dump the table
 # after, we are going to also print a latex version of this same table
 resultname =
-    "sat_eqv_ent_table_$(timestamp_now())_" *
+    "sat_eqv_ent_table_v2_$(timestamp_now())_" *
     "size_$(N)_nformulae_$(nformulae)_" *
     "system_$(join(systems))_" *
-    "$(join(simthresholds, "_"))_" *
+    "$(join(simthresholds, "_"))_R_" *
     "$(join(simmeasures, "_"))"
 
 TABLES_PATH = joinpath("data", "tables")
 mkpath(TABLES_PATH)
 serialize(joinpath(TABLES_PATH, resultname * ".jls"), results)
 
-# create the output directory, if it does not exist, and print the schema below
-# this code is not general, but ad-hoc for 3 sigmas
+# create the output directory, if it does not exist
 OUTPUT_PATH = joinpath("results", "tables")
 mkpath(OUTPUT_PATH)
 
-# print all the similarities
-open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
-    # println(io, "\\begin{table*}[t!]")
-    println(io, "\\begin{tabular}{|c|cccccc|cccccc|cccccc|cccccc|}")
-    println(io, "\\cline{2-16}")
-    println(io, "\\hline")
+# the error reported in each section:
+# for satisfiability, fn (satisfiable formula, but no model satisfies it);
+# for equivalence and entailment, fp (the models wrongly agree)
+SECTIONS = [("Satisfiability", 1, 4), ("Equivalence", 2, 3), ("Entailment", 3, 3)]
 
-    println(
-        io,
-        "\\multirow{2}{*}{System} & \\multicolumn{6}{c|}{Satisfiability} & \\multicolumn{6}{c|}{Equivalence} & \\multicolumn{6}{c|}{Entailment} \\\\",
-    )
-
-    println(
-        io,
-        "\\cline{2-19} & \\multicolumn{1}{c|}{\$0.6\$} & \\multicolumn{1}{c|}{\$0.7\$} & \\multicolumn{1}{c|}{\$0.8\$} & \\multicolumn{1}{c|}{\$0.9\$} & \\multicolumn{1}{c|}{\$0.95\$} & \$0.99\$ & \\multicolumn{1}{c|}{\$0.6\$} & \\multicolumn{1}{c|}{\$0.7\$} & \\multicolumn{1}{c|}{\$0.8\$} & \\multicolumn{1}{c|}{\$0.9\$} & \\multicolumn{1}{c|}{\$0.95\$} & \$0.99\$ & \\multicolumn{1}{c|}{\$0.6\$} & \\multicolumn{1}{c|}{\$0.7\$} & \\multicolumn{1}{c|}{\$0.8\$} & \\multicolumn{1}{c|}{\$0.9\$} & \\multicolumn{1}{c|}{\$0.95\$} & \$0.99\$ \\\\",
-    )
-
-    println(io, "\\hline")
-
-    for i in eachindex(systems)
-        println(
-            io,
-            join(
-                [
-                    # the very first cell in each row contains the description
-                    "\\multicolumn{1}{|c|}{$(systems[i])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,1,1,4])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,1,2,4])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,1,3,4])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,1,4,4])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,1,5,4])}",
-                    "&",
-                    "$(results[i,1,6,4])",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,2,2,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,2,3,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,2,4,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,2,5,3])}",
-                    "&",
-                    "$(results[i,2,6,3])",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,3,2,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,3,3,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,3,4,3])}",
-                    "&",
-                    "\\multicolumn{1}{c|}{$(results[i,3,5,3])}",
-                    "&",
-                    "$(results[i,3,6,3]) \\\\ \\hline",
-                ],
-                " ",
-            ),
-        )
-    end
-    println(io, "\\end{tabular}")
-    # println(io, "\\end{table*}")
+# within a section, every cell but the last one closes with a vertical rule
+function _section_cells(cells::Vector{String})
+    return [
+        i < length(cells) ? "\\multicolumn{1}{c|}{$(c)}" : c for
+        (i, c) in enumerate(cells)
+    ]
 end
 
-# only print 0.6 and 0.7 similarity
-# open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
-#     # println(io, "\\begin{table*}[t!]")
-#     println(io, "\\begin{tabular}{|c|cc|cc|cc|}")
-#     println(io, "\\hline")
-#
-#     println(
-#         io,
-#         "\\multirow{2}{*}{System} & \\multicolumn{2}{c|}{Satisfiability} & \\multicolumn{2}{c|}{Equivalence} & \\multicolumn{2}{c|}{Entailment} \\\\",
-#     )
-#
-#     println(
-#         io,
-#         "\\cline{2-7} & \\multicolumn{1}{c|}{\$0.6\$} & \$0.7\$ & \\multicolumn{1}{c|}{\$0.6\$} & \$0.7\$ & \\multicolumn{1}{c|}{\$0.6\$} & \$0.7\$ \\\\",
-#     )
-#
-#     println(io, "\\hline")
-#
-#     for i in eachindex(systems)
-#         println(
-#             io,
-#             join(
-#                 [
-#                     # the very first cell in each row contains the description
-#                     "\\multicolumn{1}{|c|}{$(systems[i])}",
-#                     "&",
-#                     "\\multicolumn{1}{c|}{$(results[i,1,1,4])}",
-#                     "&",
-#                     "$(results[i,1,2,4])",
-#                     "&",
-#                     "\\multicolumn{1}{c|}{$(results[i,2,1,3])}",
-#                     "&",
-#                     "$(results[i,2,2,3])",
-#                     "&",
-#                     "\\multicolumn{1}{c|}{$(results[i,3,1,3])}",
-#                     "&",
-#                     "$(results[i,3,2,3]) \\\\ \\hline",
-#                 ],
-#                 " ",
-#             ),
-#         )
-#     end
-#     println(io, "\\end{tabular}")
-#     # println(io, "\\end{table*}")
-# end
+function latex_table(results, systems, column_labels)
+    nsections = length(SECTIONS)
+    ncols = length(column_labels)
+    lastcol = 1 + nsections * ncols
+
+    lines = String[]
+
+    push!(
+        lines,
+        "\\begin{tabular}{|c|" * join(fill("c"^ncols, nsections), "|") * "|}",
+    )
+    push!(lines, "\\hline")
+
+    push!(
+        lines,
+        "\\multirow{2}{*}{System} & " *
+        join(
+            ["\\multicolumn{$(ncols)}{c|}{$(s[1])}" for s in SECTIONS], " & "
+        ) *
+        " \\\\",
+    )
+
+    labels = _section_cells(["\$$(l)\$" for l in column_labels])
+    push!(
+        lines,
+        "\\cline{2-$(lastcol)} & " *
+        join(fill(join(labels, " & "), nsections), " & ") *
+        " \\\\",
+    )
+
+    push!(lines, "\\hline")
+
+    for i in eachindex(systems)
+        cells = ["\\multicolumn{1}{|c|}{$(systems[i])}"]
+        for (_, problemid, metricid) in SECTIONS
+            values = [string(results[i, problemid, j, metricid]) for j in 1:ncols]
+            append!(cells, _section_cells(values))
+        end
+        push!(lines, join(cells, " & ") * " \\\\ \\hline")
+    end
+
+    push!(lines, "\\end{tabular}")
+
+    return join(lines, "\n")
+end
+
+table = latex_table(results, systems, column_labels)
+
+open(joinpath(OUTPUT_PATH, resultname * ".tex"), "w") do io
+    println(io, table)
+end
+
+# the huge print
+println()
+println(table)
+println()
