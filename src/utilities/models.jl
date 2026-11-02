@@ -53,8 +53,19 @@ end
 
 # see apply_system!
 function _apply_transitivity!(graph::ABSTRACT_GRAPH)
-    # true for adding self-loops
-    return Graphs.transitiveclosure!(graph, true)
+    # true for always adding self-loops
+    # return Graphs.transitiveclosure!(graph, true)
+    
+    Graphs.transitiveclosure!(graph, false)
+
+    # we add a self-loop only when v lies on a cycle u->v, v->u (thus u->u)
+    for v in vertices(graph)
+        if any(w -> has_edge(graph, w, v), outneighbors(graph, v))
+            add_edge!(graph, v, v)
+        end
+    end
+
+    return graph
 end
 
 # see apply_system!
