@@ -168,7 +168,7 @@ function randmodel(
     # put everything together with random truth assignments
     frame = SoleLogics.SimpleModalFrame(worlds, graph)
     valuation = Dict([
-        w => SoleLogics.TruthDict([f => rand(truthvalues) for f in facts]) for
+        w => SoleLogics.TruthDict([f => rand(rng, truthvalues) for f in facts]) for
         w in frame.worlds
     ])
 
