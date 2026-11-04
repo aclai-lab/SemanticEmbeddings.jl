@@ -1,0 +1,43 @@
+[2026-11-04 14:13:01] K SAT: 16 models
+  height  1: embedding 1.903e+06 ns, spartacus 5.987e+06 ns, hybrid 2.927e+06 ns
+  height  2: embedding 3.648e+07 ns, spartacus 3.656e+06 ns, hybrid 1.180e+06 ns
+  height  3: embedding 4.687e+04 ns, spartacus 6.927e+06 ns, hybrid 6.232e+04 ns
+  height  4: embedding 3.392e+06 ns, spartacus 5.259e+06 ns, hybrid 9.664e+04 ns
+  height  5: embedding 1.610e+07 ns, spartacus 1.932e+07 ns, hybrid 2.162e+05 ns
+  height  6: embedding 1.934e+07 ns, spartacus 8.566e+06 ns, hybrid 3.352e+05 ns
+  height  7: embedding 1.132e+07 ns, spartacus 3.297e+06 ns, hybrid 2.044e+05 ns
+  height  8: embedding 5.719e+05 ns, spartacus 2.517e+06 ns, hybrid 1.550e+06 ns
+  height  9: embedding 3.508e+05 ns, spartacus 3.331e+06 ns, hybrid 5.212e+05 ns
+  height 10: embedding 4.303e+05 ns, spartacus 2.863e+06 ns, hybrid 5.472e+05 ns
+  height 11: embedding 7.317e+05 ns, spartacus 3.362e+06 ns, hybrid 6.020e+05 ns
+  height 12: embedding 1.452e+06 ns, spartacus 3.101e+06 ns, hybrid 2.071e+06 ns
+  height 13: embedding 1.950e+06 ns, spartacus 3.046e+06 ns, hybrid 2.262e+06 ns
+  height 14: embedding 1.830e+06 ns, spartacus 3.712e+06 ns, hybrid 1.075e+06 ns
+  height 15: embedding 4.262e+06 ns, spartacus 3.856e+06 ns, hybrid 5.069e+06 ns
+  height 16: embedding 5.158e+06 ns, spartacus 3.744e+06 ns, hybrid 3.691e+06 ns
+  height 17: embedding 2.801e+06 ns, spartacus 4.550e+06 ns, hybrid 5.099e+06 ns
+  height 18: embedding 2.066e+06 ns, spartacus 3.259e+06 ns, hybrid 2.013e+06 ns
+  height 19: embedding 1.162e+06 ns, spartacus 3.018e+06 ns, hybrid 1.173e+06 ns
+  height 20: embedding 1.154e+07 ns, spartacus 3.238e+06 ns, hybrid 5.243e+06 ns
+[2026-11-04 14:13:03] K ENTAIL: 16 models
+  height  1: embedding 1.059e+06 ns, spartacus 5.056e+06 ns, hybrid 3.932e+06 ns
+  height  2: embedding 6.495e+04 ns, spartacus 2.963e+06 ns, hybrid 1.795e+06 ns
+  height  3: embedding 1.099e+05 ns, spartacus 2.820e+06 ns, hybrid 1.070e+06 ns
+  height  4: embedding 1.087e+05 ns, spartacus 3.320e+06 ns, hybrid 1.391e+05 ns
+  height  5: embedding 5.025e+05 ns, spartacus 2.899e+06 ns, hybrid 2.455e+06 ns
+  height  6: embedding 2.706e+05 ns, spartacus 3.913e+06 ns, hybrid 2.889e+05 ns
+  height  7: embedding 6.626e+05 ns, spartacus 3.386e+06 ns, hybrid 2.055e+06 ns
+  height  8: embedding 1.502e+06 ns, spartacus 3.805e+06 ns, hybrid 3.933e+06 ns
+  height  9: embedding 1.664e+06 ns, spartacus 3.791e+06 ns, hybrid 3.400e+06 ns
+  height 10: embedding 3.715e+06 ns, spartacus 4.132e+06 ns, hybrid 6.070e+06 ns
+  height 11: embedding 2.634e+06 ns, spartacus 3.919e+06 ns, hybrid 4.784e+06 ns
+  height 12: embedding 3.200e+06 ns, spartacus 3.793e+06 ns, hybrid 4.123e+06 ns
+  height 13: embedding 5.926e+06 ns, spartacus 3.759e+06 ns, hybrid 7.094e+06 ns
+  height 14: embedding 3.005e+06 ns, spartacus 3.751e+06 ns, hybrid 5.261e+06 ns
+  height 15: embedding 4.850e+06 ns, spartacus 3.722e+06 ns, hybrid 6.745e+06 ns
+  height 16: embedding 3.771e+06 ns, spartacus 3.991e+06 ns, hybrid 4.421e+06 ns
+  height 17: embedding 5.991e+06 ns, spartacus 3.538e+06 ns, hybrid 7.015e+06 ns
+  height 18: embedding 7.098e+06 ns, spartacus 3.388e+06 ns, hybrid 7.034e+06 ns
+  height 19: embedding 7.254e+06 ns, spartacus 3.950e+06 ns, hybrid 1.021e+07 ns
+  height 20: embedding 1.133e+07 ns, spartacus 4.172e+06 ns, hybrid 1.279e+07 ns
+[2026-11-04 14:13:04] saved experiments/2026-11-04_14-11-22_smoketest/hybrid/hybrid_K_n_16_sigma_0.8_deadends_0.jls

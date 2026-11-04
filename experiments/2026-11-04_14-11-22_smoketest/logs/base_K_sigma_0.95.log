@@ -1,0 +1,39 @@
+System K, pool of 400 formulae and 400 models, cosine >= 0.95 is redundant, 22 threads
+Loaded the model checked pool from data/pool_cache/pool_cache_system_K_pool_400x400_N_30_D_10_H_20_rng_1604.jls in 0.0s
+Pool: 280 distinct formula rows, 379 distinct model columns, 59.6% ones
+Isolating models and formulae...
+  round 1: models 400 -> 259, formulae 400 -> 195
+  round 2: models 259 -> 259, formulae 195 -> 195
+Isolated 195 formulae x 259 models in 1.4s (verified)
+
+========================================================================
+FINAL MATRIX: 195 formulae x 259 models (verified against the threshold)
+========================================================================
+Models (columns):
+  kept 259 of 400 pool items
+  similarity between kept items: max 0.949, mean 0.632 (threshold 0.950)
+  distinct kept vectors: 259, rank of the kept vectors: 182
+  fraction of ones per kept vector: min 0.379  p5 0.405  median 0.451  p95 0.518  max 0.600
+  discarded pool items, similarity to nearest representative: min 0.950  p5 0.958  median 0.977  p95 1.000  max 1.000
+  discarded pool items within the threshold of a representative: 100.0%
+  clusters: 259, largest 10, singletons 215
+  held-out items, similarity to nearest representative: min 0.702  p5 0.790  median 0.940  p95 0.994  max 1.000
+  held-out items within the threshold of a representative: 45.2%
+  held-out items with a vector equal to no representative: 484 of 500
+Formulae (rows):
+  kept 195 of 400 pool items
+  similarity between kept items: max 0.934, mean 0.407 (threshold 0.950)
+  distinct kept vectors: 195, rank of the kept vectors: 182
+  fraction of ones per kept vector: min 0.000  p5 0.032  median 0.490  p95 0.849  max 0.927
+  discarded pool items, similarity to nearest representative: min 0.924  p5 0.937  median 0.963  p95 1.000  max 1.000
+  discarded pool items within the threshold of a representative: 82.4%
+  clusters: 195, largest 63, singletons 161
+  held-out items, similarity to nearest representative: min 0.408  p5 0.653  median 0.953  p95 1.000  max 1.000
+  held-out items within the threshold of a representative: 52.0%
+  held-out items with a vector equal to no representative: 422 of 500
+
+TIMING generate=0.0s check=0.0s isolate=1.4s trim=0.0s report=5.6s total=7.0s
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/K_sigma_0.95/pool_emb_system_K_pool_400x400_n_195x259_smeasure_cosine_sthreshold_950_rng_1604.jls
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/K_sigma_0.95/pool_form_system_K_pool_400x400_n_195x259_smeasure_cosine_sthreshold_950_rng_1604.jls
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/K_sigma_0.95/pool_matrix_system_K_pool_400x400_n_195x259_smeasure_cosine_sthreshold_950_rng_1604.jls
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/K_sigma_0.95/pool_stats_system_K_pool_400x400_n_195x259_smeasure_cosine_sthreshold_950_rng_1604.jls

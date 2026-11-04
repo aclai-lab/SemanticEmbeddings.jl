@@ -1,0 +1,47 @@
+Experiment: experiments/2026-11-04_14-11-22_smoketest
+Started:    2026-11-04 14:11:22 CET
+Command:    bash driver/run_pipeline.sh smoke smoketest
+Preset:     smoke
+Host:       mla, 22 cores
+Julia:      julia version 1.12.5
+Git commit: 562d96b19ce23fe5f2e7f67d1cc4f5806ee69d5d
+Git status: 13 modified/untracked paths
+
+== Representation bases (src/make_pool_transformation_base.jl)
+systems                      K T
+sigmas (threshold)           0.8 0.95
+similarity measure           cosine
+pool size (formulae, models) 400 x 400
+max worlds per model         30
+pool formulae                exact height sampled in 1:20, max modal depth 10
+isolation                    formulae first, until a round removes nothing
+pool seed                    1604
+held-out items (coverage)    500
+
+== Error tables (src/pipeline/errors.jl)
+sizes n                      8 32 64
+models taken from a base     farthest-first; with K dead-end models, min(K, n/2) of them first
+dead-end variants K          0 32
+formula pairs                200 (exact height sampled in 1:20, max modal depth 10)
+ground truth                 Spartacus, timeout 60s per call (timed out pairs not counted)
+random baseline              2 random bases per size, same generator and max worlds as the pool
+statistics                   exact McNemar test on paired errors, against each random base
+seed                         3029
+Fig. 3 sigma                 0.8
+
+== Hybrid timings, Fig. 4 (src/pipeline/hybrid.jl)
+panels (system:size:problems) K:16:SAT,ENTAIL
+sigmas                       0.8 0.95
+dead-end variants            0 32
+formula pairs per height     3 (alternating formulae, exact heights 1..20)
+Spartacus timeout            60s
+parallel runs                4 (single threaded each)
+seed                         676
+
+== Similarity boxplot, Fig. 6 (src/perturbations.jl)
+base                         K, sigma 0.8, n = 32, dead-ends 0
+formulae                     40 (exact height in 10..20)
+seed                         382
+Finished: 2026-11-04 14:13:53 CET
+Finished: 2026-11-04 14:14:20 CET
+Finished: 2026-11-04 14:14:41 CET

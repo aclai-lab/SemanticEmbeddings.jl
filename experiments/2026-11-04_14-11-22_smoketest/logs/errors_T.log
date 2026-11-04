@@ -1,0 +1,6 @@
+[2026-11-04 14:12:38] errors for system T, 22 threads
+Loaded the Spartacus ground truth from data/ground_truth/gt_system_T_exactheight_nformulae_200_H_20_D_10_rng_3029.jls
+[2026-11-04 14:12:40] ground truth in 0.7s: 172 sat, 16 eqv, 66 ent; timeouts Dict("Equivalence" => 0, "Satisfiability" => 0, "Entailment" => 0)
+[2026-11-04 14:12:42] model checking 200 pairs on 107 pool models and 2 random bases of 64 models
+[2026-11-04 14:12:45] model checked in 2.3s
+[2026-11-04 14:12:45] saved experiments/2026-11-04_14-11-22_smoketest/tables/errors_T.jls

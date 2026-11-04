@@ -1,0 +1,40 @@
+System T, pool of 400 formulae and 400 models, cosine >= 0.8 is redundant, 22 threads
+Loaded the model checked pool from data/pool_cache/pool_cache_system_T_pool_400x400_N_30_D_10_H_20_rng_1604.jls in 0.0s
+Pool: 224 distinct formula rows, 373 distinct model columns, 59.9% ones
+Isolating models and formulae...
+  round 1: models 400 -> 155, formulae 400 -> 82
+  round 2: models 155 -> 154, formulae 82 -> 80
+  round 3: models 154 -> 154, formulae 80 -> 80
+Isolated 80 formulae x 154 models in 1.4s (verified)
+
+========================================================================
+FINAL MATRIX: 80 formulae x 154 models (verified against the threshold)
+========================================================================
+Models (columns):
+  kept 154 of 400 pool items
+  similarity between kept items: max 0.796, mean 0.429 (threshold 0.800)
+  distinct kept vectors: 154, rank of the kept vectors: 79
+  fraction of ones per kept vector: min 0.150  p5 0.200  median 0.263  p95 0.350  max 0.500
+  discarded pool items, similarity to nearest representative: min 0.781  p5 0.814  median 0.872  p95 0.949  max 1.000
+  discarded pool items within the threshold of a representative: 99.6%
+  clusters: 154, largest 12, singletons 70
+  held-out items, similarity to nearest representative: min 0.678  p5 0.740  median 0.858  p95 0.958  max 1.000
+  held-out items within the threshold of a representative: 82.0%
+  held-out items with a vector equal to no representative: 493 of 500
+Formulae (rows):
+  kept 80 of 400 pool items
+  similarity between kept items: max 0.785, mean 0.238 (threshold 0.800)
+  distinct kept vectors: 80, rank of the kept vectors: 79
+  fraction of ones per kept vector: min 0.000  p5 0.013  median 0.250  p95 0.614  max 0.857
+  discarded pool items, similarity to nearest representative: min 0.674  p5 0.808  median 0.926  p95 1.000  max 1.000
+  discarded pool items within the threshold of a representative: 96.2%
+  clusters: 80, largest 174, singletons 52
+  held-out items, similarity to nearest representative: min 0.258  p5 0.554  median 0.920  p95 1.000  max 1.000
+  held-out items within the threshold of a representative: 81.2%
+  held-out items with a vector equal to no representative: 407 of 500
+
+TIMING generate=0.0s check=0.0s isolate=1.4s trim=0.0s report=4.8s total=6.2s
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/T_sigma_0.8/pool_emb_system_T_pool_400x400_n_80x154_smeasure_cosine_sthreshold_800_rng_1604.jls
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/T_sigma_0.8/pool_form_system_T_pool_400x400_n_80x154_smeasure_cosine_sthreshold_800_rng_1604.jls
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/T_sigma_0.8/pool_matrix_system_T_pool_400x400_n_80x154_smeasure_cosine_sthreshold_800_rng_1604.jls
+Serializing: experiments/2026-11-04_14-11-22_smoketest/bases/T_sigma_0.8/pool_stats_system_T_pool_400x400_n_80x154_smeasure_cosine_sthreshold_800_rng_1604.jls

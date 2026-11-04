@@ -1,0 +1,76 @@
+[2026-11-04 14:11:22] experiment folder: experiments/2026-11-04_14-11-22_smoketest (preset smoke)
+[2026-11-04 14:11:22] start base_K_sigma_0.8
+[2026-11-04 14:11:35] done  base_K_sigma_0.8 (13s)
+[2026-11-04 14:11:35] start base_K_sigma_0.95
+[2026-11-04 14:11:50] done  base_K_sigma_0.95 (15s)
+[2026-11-04 14:11:50] start base_T_sigma_0.8
+[2026-11-04 14:12:04] done  base_T_sigma_0.8 (14s)
+[2026-11-04 14:12:04] start base_T_sigma_0.95
+[2026-11-04 14:12:19] done  base_T_sigma_0.95 (15s)
+[2026-11-04 14:12:19] start errors_K
+[2026-11-04 14:12:32] done  errors_K (13s)
+[2026-11-04 14:12:32] start errors_T
+[2026-11-04 14:12:45] done  errors_T (13s)
+[2026-11-04 14:12:45] start select_hybrid_K_n_16_sigma_0.8_deadends_0
+[2026-11-04 14:12:45] start select_hybrid_K_n_16_sigma_0.8_deadends_32
+[2026-11-04 14:12:45] start select_hybrid_K_n_16_sigma_0.95_deadends_32
+[2026-11-04 14:12:45] start select_hybrid_K_n_16_sigma_0.95_deadends_0
+[2026-11-04 14:12:53] done  select_hybrid_K_n_16_sigma_0.8_deadends_0 (8s)
+[2026-11-04 14:12:53] start hybrid_K_n_16_sigma_0.8_deadends_0
+[2026-11-04 14:12:53] done  select_hybrid_K_n_16_sigma_0.95_deadends_0 (8s)
+[2026-11-04 14:12:53] start hybrid_K_n_16_sigma_0.95_deadends_0
+[2026-11-04 14:12:53] done  select_hybrid_K_n_16_sigma_0.8_deadends_32 (8s)
+[2026-11-04 14:12:53] start hybrid_K_n_16_sigma_0.8_deadends_32
+[2026-11-04 14:12:54] done  select_hybrid_K_n_16_sigma_0.95_deadends_32 (9s)
+[2026-11-04 14:12:54] start hybrid_K_n_16_sigma_0.95_deadends_32
+[2026-11-04 14:13:04] done  hybrid_K_n_16_sigma_0.8_deadends_0 (11s)
+[2026-11-04 14:13:04] done  hybrid_K_n_16_sigma_0.95_deadends_0 (11s)
+[2026-11-04 14:13:05] done  hybrid_K_n_16_sigma_0.8_deadends_32 (12s)
+[2026-11-04 14:13:05] done  hybrid_K_n_16_sigma_0.95_deadends_32 (11s)
+[2026-11-04 14:13:05] start select_fig6
+[2026-11-04 14:13:12] done  select_fig6 (7s)
+[2026-11-04 14:13:12] start fig6_similarities
+[2026-11-04 14:13:32] done  fig6_similarities (20s)
+[2026-11-04 14:13:32] start assemble
+[2026-11-04 14:13:53] done  assemble (21s)
+[2026-11-04 14:13:53] finished; see experiments/2026-11-04_14-11-22_smoketest/ARTIFACTS.txt
+[2026-11-04 14:13:59] experiment folder: experiments/2026-11-04_14-11-22_smoketest (preset smoke)
+[2026-11-04 14:13:59] skip  base_K_sigma_0.8 (already done)
+[2026-11-04 14:13:59] skip  base_K_sigma_0.95 (already done)
+[2026-11-04 14:13:59] skip  base_T_sigma_0.8 (already done)
+[2026-11-04 14:13:59] skip  base_T_sigma_0.95 (already done)
+[2026-11-04 14:13:59] skip  errors_K (already done)
+[2026-11-04 14:13:59] skip  errors_T (already done)
+[2026-11-04 14:13:59] skip  select_hybrid_K_n_16_sigma_0.8_deadends_0 (already done)
+[2026-11-04 14:13:59] skip  select_hybrid_K_n_16_sigma_0.8_deadends_32 (already done)
+[2026-11-04 14:13:59] skip  select_hybrid_K_n_16_sigma_0.95_deadends_32 (already done)
+[2026-11-04 14:13:59] skip  select_hybrid_K_n_16_sigma_0.95_deadends_0 (already done)
+[2026-11-04 14:13:59] skip  hybrid_K_n_16_sigma_0.8_deadends_0 (already done)
+[2026-11-04 14:13:59] skip  hybrid_K_n_16_sigma_0.8_deadends_32 (already done)
+[2026-11-04 14:13:59] skip  hybrid_K_n_16_sigma_0.95_deadends_0 (already done)
+[2026-11-04 14:13:59] skip  hybrid_K_n_16_sigma_0.95_deadends_32 (already done)
+[2026-11-04 14:13:59] skip  select_fig6 (already done)
+[2026-11-04 14:13:59] skip  fig6_similarities (already done)
+[2026-11-04 14:13:59] start assemble
+[2026-11-04 14:14:20] done  assemble (21s)
+[2026-11-04 14:14:20] finished; see experiments/2026-11-04_14-11-22_smoketest/ARTIFACTS.txt
+[2026-11-04 14:14:20] experiment folder: experiments/2026-11-04_14-11-22_smoketest (preset smoke)
+[2026-11-04 14:14:20] skip  base_K_sigma_0.8 (already done)
+[2026-11-04 14:14:20] skip  base_K_sigma_0.95 (already done)
+[2026-11-04 14:14:20] skip  base_T_sigma_0.8 (already done)
+[2026-11-04 14:14:20] skip  base_T_sigma_0.95 (already done)
+[2026-11-04 14:14:20] skip  errors_K (already done)
+[2026-11-04 14:14:20] skip  errors_T (already done)
+[2026-11-04 14:14:20] skip  select_hybrid_K_n_16_sigma_0.8_deadends_0 (already done)
+[2026-11-04 14:14:20] skip  select_hybrid_K_n_16_sigma_0.8_deadends_32 (already done)
+[2026-11-04 14:14:20] skip  select_hybrid_K_n_16_sigma_0.95_deadends_0 (already done)
+[2026-11-04 14:14:20] skip  select_hybrid_K_n_16_sigma_0.95_deadends_32 (already done)
+[2026-11-04 14:14:20] skip  hybrid_K_n_16_sigma_0.8_deadends_0 (already done)
+[2026-11-04 14:14:20] skip  hybrid_K_n_16_sigma_0.8_deadends_32 (already done)
+[2026-11-04 14:14:20] skip  hybrid_K_n_16_sigma_0.95_deadends_32 (already done)
+[2026-11-04 14:14:20] skip  hybrid_K_n_16_sigma_0.95_deadends_0 (already done)
+[2026-11-04 14:14:20] skip  select_fig6 (already done)
+[2026-11-04 14:14:20] skip  fig6_similarities (already done)
+[2026-11-04 14:14:20] start assemble
+[2026-11-04 14:14:41] done  assemble (21s)
+[2026-11-04 14:14:41] finished; see experiments/2026-11-04_14-11-22_smoketest/ARTIFACTS.txt

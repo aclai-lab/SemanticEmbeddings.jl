@@ -1,0 +1,41 @@
+Article material in experiments/2026-11-04_14-11-22_smoketest/article
+
+Tab. 1  (largest size)     tab1_errors_n_*_deadends_<K>.tex
+Tab. 3  (appendix)         tab3_errors_all_sizes_deadends_<K>.tex
+Fig. 3                     fig3_errors_sigma_0.8_deadends_<K>.{tex,pdf,png}
+Fig. 5  (appendix)         fig5_errors_deadends_<K>.{tex,pdf,png}
+Fig. 4                     fig4_<system>_<problem>_n_<n>_deadends_<K>.tex
+Fig. 6  (appendix)         similarity_boxplot.{tex,png}
+All numbers, random spread and McNemar p-values: errors_long.csv
+<K> = 0: pure pool bases; <K> = 32: with the dead-end models
+
+Files:
+errors_long.csv
+fig3_errors_sigma_0.8_deadends_0.pdf
+fig3_errors_sigma_0.8_deadends_0.png
+fig3_errors_sigma_0.8_deadends_0.tex
+fig3_errors_sigma_0.8_deadends_32.pdf
+fig3_errors_sigma_0.8_deadends_32.png
+fig3_errors_sigma_0.8_deadends_32.tex
+fig4_K_ENTAIL_n_16_deadends_0.tex
+fig4_K_ENTAIL_n_16_deadends_32.tex
+fig4_K_SAT_n_16_deadends_0.tex
+fig4_K_SAT_n_16_deadends_32.tex
+fig5_errors_deadends_0.pdf
+fig5_errors_deadends_0.png
+fig5_errors_deadends_0.tex
+fig5_errors_deadends_32.pdf
+fig5_errors_deadends_32.png
+fig5_errors_deadends_32.tex
+similarity_boxplot.png
+similarity_boxplot.tex
+tab1_errors_n_64_deadends_0.tex
+tab1_errors_n_64_deadends_32.tex
+tab3_errors_all_sizes_deadends_0.tex
+tab3_errors_all_sizes_deadends_32.tex
+
+Base dimensions (formulae x models kept from the pool):
+  K_sigma_0.8: 95x163
+  K_sigma_0.95: 195x259
+  T_sigma_0.8: 80x154
+  T_sigma_0.95: 160x252

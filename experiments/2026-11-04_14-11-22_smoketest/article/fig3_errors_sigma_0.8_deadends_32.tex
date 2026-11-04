@@ -1,0 +1,138 @@
+% Recommended preamble:
+% \usetikzlibrary{arrows.meta}
+% \usetikzlibrary{backgrounds}
+% \usepgfplotslibrary{patchplots}
+% \usepgfplotslibrary{fillbetween}
+% \pgfplotsset{%
+%     layers/standard/.define layer set={%
+%         background,axis background,axis grid,axis ticks,axis lines,axis tick labels,pre main,main,axis descriptions,axis foreground%
+%     }{
+%         grid style={/pgfplots/on layer=axis grid},%
+%         tick style={/pgfplots/on layer=axis ticks},%
+%         axis line style={/pgfplots/on layer=axis lines},%
+%         label style={/pgfplots/on layer=axis descriptions},%
+%         legend style={/pgfplots/on layer=axis descriptions},%
+%         title style={/pgfplots/on layer=axis descriptions},%
+%         colorbar style={/pgfplots/on layer=axis descriptions},%
+%         ticklabel style={/pgfplots/on layer=axis tick labels},%
+%         axis background@ style={/pgfplots/on layer=axis background},%
+%         3d box foreground style={/pgfplots/on layer=axis foreground},%
+%     },
+% }
+
+\begin{tikzpicture}[/tikz/background rectangle/.style={fill={rgb,1:red,1.0;green,1.0;blue,1.0}, fill opacity={1.0}, draw opacity={1.0}}, show background rectangle]
+\begin{axis}[point meta max={nan}, point meta min={nan}, legend cell align={left}, legend columns={1}, title={Satisfiability}, title style={at={{(0.5,1)}}, anchor={south}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}, align={center}}, legend style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid, fill={rgb,1:red,1.0;green,1.0;blue,1.0}, fill opacity={1.0}, text opacity={1.0}, font={{\fontsize{8 pt}{10.4 pt}\selectfont}}, text={rgb,1:red,0.0;green,0.0;blue,0.0}, cells={anchor={center}}, at={(1.02, 1)}, anchor={north west}}, axis background/.style={fill={rgb,1:red,1.0;green,1.0;blue,1.0}, opacity={1.0}}, anchor={north west}, xshift={1.0mm}, yshift={-1.0mm}, width={116.53333333333333mm}, height={112.3mm}, scaled x ticks={false}, xlabel={Size}, x tick style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}}, x tick label style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}, rotate={0}}, xlabel style={at={(ticklabel cs:0.5)}, anchor=near ticklabel, at={{(ticklabel cs:0.5)}}, anchor={near ticklabel}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, xmajorgrids={true}, xmin={6.32}, xmax={65.68}, xticklabels={{$10$,$20$,$30$,$40$,$50$,$60$}}, xtick={{10.0,20.0,30.0,40.0,50.0,60.0}}, xtick align={inside}, xticklabel style={font={{\fontsize{14 pt}{18.2 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, x grid style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={0.1}, line width={0.5}, solid}, xticklabel pos={left}, x axis line style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid}, scaled y ticks={false}, ylabel={\# of errors}, y tick style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}}, y tick label style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}, rotate={0}}, ylabel style={at={(ticklabel cs:0.5)}, anchor=near ticklabel, at={{(ticklabel cs:0.5)}}, anchor={near ticklabel}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, ymajorgrids={true}, ymin={-0.5250000000000004}, ymax={18.025}, yticklabels={{$0$,$5$,$10$,$15$}}, ytick={{0.0,5.0,10.0,15.0}}, ytick align={inside}, yticklabel style={font={{\fontsize{14 pt}{18.2 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, y grid style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={0.1}, line width={0.5}, solid}, yticklabel pos={left}, y axis line style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid}, colorbar={false}]
+    \addplot[color={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, name path={181}, draw opacity={1.0}, line width={2.5}, solid, mark={*}, mark size={1.875 pt}, mark repeat={1}, mark options={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, fill={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, fill opacity={1.0}, line width={0.75}, rotate={0}, solid}]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  5.0  \\
+            32.0  2.0  \\
+            64.0  0.0  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, name path={182}, draw opacity={1.0}, line width={1.5}, dashed]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  15.0  \\
+            32.0  2.0  \\
+            64.0  1.0  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, name path={183}, draw opacity={1.0}, line width={2.5}, solid, mark={*}, mark size={1.875 pt}, mark repeat={1}, mark options={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, fill={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, fill opacity={1.0}, line width={0.75}, rotate={0}, solid}]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  11.0  \\
+            32.0  5.0  \\
+            64.0  5.0  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, name path={184}, draw opacity={1.0}, line width={1.5}, dashed]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  17.5  \\
+            32.0  10.5  \\
+            64.0  8.5  \\
+        }
+        ;
+\end{axis}
+\begin{axis}[point meta max={nan}, point meta min={nan}, legend cell align={left}, legend columns={1}, title={Equivalence}, title style={at={{(0.5,1)}}, anchor={south}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}, align={center}}, legend style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid, fill={rgb,1:red,1.0;green,1.0;blue,1.0}, fill opacity={1.0}, text opacity={1.0}, font={{\fontsize{8 pt}{10.4 pt}\selectfont}}, text={rgb,1:red,0.0;green,0.0;blue,0.0}, cells={anchor={center}}, at={(1.02, 1)}, anchor={north west}}, axis background/.style={fill={rgb,1:red,1.0;green,1.0;blue,1.0}, opacity={1.0}}, anchor={north west}, xshift={119.53333333333333mm}, yshift={-1.0mm}, width={116.53333333333333mm}, height={112.3mm}, scaled x ticks={false}, xlabel={Size}, x tick style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}}, x tick label style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}, rotate={0}}, xlabel style={at={(ticklabel cs:0.5)}, anchor=near ticklabel, at={{(ticklabel cs:0.5)}}, anchor={near ticklabel}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, xmajorgrids={true}, xmin={6.32}, xmax={65.68}, xticklabels={{$10$,$20$,$30$,$40$,$50$,$60$}}, xtick={{10.0,20.0,30.0,40.0,50.0,60.0}}, xtick align={inside}, xticklabel style={font={{\fontsize{14 pt}{18.2 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, x grid style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={0.1}, line width={0.5}, solid}, xticklabel pos={left}, x axis line style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid}, scaled y ticks={false}, ylabel={}, y tick style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}}, y tick label style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}, rotate={0}}, ylabel style={at={(ticklabel cs:0.5)}, anchor=near ticklabel, at={{(ticklabel cs:0.5)}}, anchor={near ticklabel}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, ymajorgrids={true}, ymin={0.8249999999999993}, ymax={24.675}, yticklabels={{$5$,$10$,$15$,$20$}}, ytick={{5.0,10.0,15.0,20.0}}, ytick align={inside}, yticklabel style={font={{\fontsize{14 pt}{18.2 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, y grid style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={0.1}, line width={0.5}, solid}, yticklabel pos={left}, y axis line style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid}, colorbar={false}]
+    \addplot[color={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, name path={185}, draw opacity={1.0}, line width={2.5}, solid, mark={*}, mark size={1.875 pt}, mark repeat={1}, mark options={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, fill={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, fill opacity={1.0}, line width={0.75}, rotate={0}, solid}]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  9.0  \\
+            32.0  5.0  \\
+            64.0  3.0  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, name path={186}, draw opacity={1.0}, line width={1.5}, dashed]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  22.0  \\
+            32.0  4.0  \\
+            64.0  1.5  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, name path={187}, draw opacity={1.0}, line width={2.5}, solid, mark={*}, mark size={1.875 pt}, mark repeat={1}, mark options={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, fill={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, fill opacity={1.0}, line width={0.75}, rotate={0}, solid}]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  13.0  \\
+            32.0  3.0  \\
+            64.0  2.0  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, name path={188}, draw opacity={1.0}, line width={1.5}, dashed]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  24.0  \\
+            32.0  9.5  \\
+            64.0  6.5  \\
+        }
+        ;
+\end{axis}
+\begin{axis}[point meta max={nan}, point meta min={nan}, legend cell align={left}, legend columns={1}, title={Entailment}, title style={at={{(0.5,1)}}, anchor={south}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}, align={center}}, legend style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid, fill={rgb,1:red,1.0;green,1.0;blue,1.0}, fill opacity={1.0}, text opacity={1.0}, font={{\fontsize{8 pt}{10.4 pt}\selectfont}}, text={rgb,1:red,0.0;green,0.0;blue,0.0}, cells={anchor={center}}, at={(1.02, 1)}, anchor={north west}}, axis background/.style={fill={rgb,1:red,1.0;green,1.0;blue,1.0}, opacity={1.0}}, anchor={north west}, xshift={238.06666666666666mm}, yshift={-1.0mm}, width={116.53333333333333mm}, height={112.3mm}, scaled x ticks={false}, xlabel={Size}, x tick style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}}, x tick label style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}, rotate={0}}, xlabel style={at={(ticklabel cs:0.5)}, anchor=near ticklabel, at={{(ticklabel cs:0.5)}}, anchor={near ticklabel}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, xmajorgrids={true}, xmin={6.32}, xmax={65.68}, xticklabels={{$10$,$20$,$30$,$40$,$50$,$60$}}, xtick={{10.0,20.0,30.0,40.0,50.0,60.0}}, xtick align={inside}, xticklabel style={font={{\fontsize{14 pt}{18.2 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, x grid style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={0.1}, line width={0.5}, solid}, xticklabel pos={left}, x axis line style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid}, scaled y ticks={false}, ylabel={}, y tick style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}}, y tick label style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, opacity={1.0}, rotate={0}}, ylabel style={at={(ticklabel cs:0.5)}, anchor=near ticklabel, at={{(ticklabel cs:0.5)}}, anchor={near ticklabel}, font={{\fontsize{22 pt}{28.6 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, ymajorgrids={true}, ymin={7.965}, ymax={44.535}, yticklabels={{$10$,$20$,$30$,$40$}}, ytick={{10.0,20.0,30.0,40.0}}, ytick align={inside}, yticklabel style={font={{\fontsize{14 pt}{18.2 pt}\selectfont}}, color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, rotate={0.0}}, y grid style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={0.1}, line width={0.5}, solid}, yticklabel pos={left}, y axis line style={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, line width={1}, solid}, colorbar={false}]
+    \addplot[color={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, name path={189}, draw opacity={1.0}, line width={2.5}, solid, mark={*}, mark size={1.875 pt}, mark repeat={1}, mark options={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, fill={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, fill opacity={1.0}, line width={0.75}, rotate={0}, solid}]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  30.0  \\
+            32.0  14.0  \\
+            64.0  9.0  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1216;green,0.4667;blue,0.7059}, name path={190}, draw opacity={1.0}, line width={1.5}, dashed]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  43.5  \\
+            32.0  18.5  \\
+            64.0  11.5  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, name path={191}, draw opacity={1.0}, line width={2.5}, solid, mark={*}, mark size={1.875 pt}, mark repeat={1}, mark options={color={rgb,1:red,0.0;green,0.0;blue,0.0}, draw opacity={1.0}, fill={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, fill opacity={1.0}, line width={0.75}, rotate={0}, solid}]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  31.0  \\
+            32.0  11.0  \\
+            64.0  9.0  \\
+        }
+        ;
+    \addplot[color={rgb,1:red,0.1725;green,0.6275;blue,0.1725}, name path={192}, draw opacity={1.0}, line width={1.5}, dashed]
+        table[row sep={\\}]
+        {
+            \\
+            8.0  42.0  \\
+            32.0  24.5  \\
+            64.0  18.5  \\
+        }
+        ;
+\end{axis}
+\end{tikzpicture}
