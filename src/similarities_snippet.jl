@@ -17,6 +17,9 @@ using SoleReasoners
 
 pgfplotsx()
 
+# similarity measure of the embedding: SIMMEASURE=pmcosine julia ... to change it
+SIMMEASURE = Symbol(get(ENV, "SIMMEASURE", "cosine"))
+
 models = deserialize(
     "data/transformation_base/adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_600.jls",
 )[1:1024]
@@ -39,7 +42,7 @@ include("src/utilities/similarities.jl")
 b11 = map(m -> check(LazyCheckAlgorithm(), φ11, m, ROOT_WORLD), models)
 b12 = map(m -> check(LazyCheckAlgorithm(), φ12, m, ROOT_WORLD), models)
 
-sim11 = cosine_similarity(b11, b12)
+sim11 = similarity(SIMMEASURE)(b11, b12)
 
 # second pair
 
@@ -49,5 +52,5 @@ sim11 = cosine_similarity(b11, b12)
 b21 = map(m -> check(LazyCheckAlgorithm(), φ21, m, ROOT_WORLD), models)
 b22 = map(m -> check(LazyCheckAlgorithm(), φ22, m, ROOT_WORLD), models)
 
-sim21 = cosine_similarity(b21, b22)
+sim21 = similarity(SIMMEASURE)(b21, b22)
 

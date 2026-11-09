@@ -103,7 +103,8 @@ models, farthest-first, dead-end models skipped when `deadends` is used).
 """
 function base_selection(base, nmax::Int, K::Int)
     order = farthest_first_order(
-        column_similarities(base.A, :cosine), min(length(base.cols), nmax + K)
+        column_similarities(base.A, Symbol(base.settings["simmeasure"])),
+        min(length(base.cols), nmax + K),
     )
     ordered = base.cols[order]
     deadends = deadend_pool_indices(base.E, K)

@@ -260,7 +260,8 @@ if run_step "select_fig6" "$PERT_MODELS" \
     --size "$PERT_SIZE" --deadends "$PERT_DEADENDS" --out "$PERT_MODELS"; then
     run_step "fig6_similarities" "$EXP/article/similarity_boxplot.tex" \
         "$JULIA" --project=. -t auto src/perturbations.jl --basefile "$PERT_MODELS" \
-        --outdir "$EXP/article" --nformulae "$PERT_NFORMULAE" --rng "$PERT_RNG" ||
+        --outdir "$EXP/article" --nformulae "$PERT_NFORMULAE" --rng "$PERT_RNG" \
+        --simmeasure "$SIMMEASURE" ||
         log "WARNING: Fig. 6 failed"
 else
     log "WARNING: no Fig. 6 (the $PERT_SYSTEM sigma $PERT_SIGMA base has fewer than $PERT_SIZE models?)"

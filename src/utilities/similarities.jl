@@ -5,7 +5,7 @@ Switch case dispatching a specific similarity function.
 The accepted `Symbol` or `Val` reflects the possible values considered across 
 all experiments.
 
-In particular, accepted values are: `:cosine`, `:manhattan`, `:euclid`, 
+In particular, accepted values are: `:cosine`, `:pmcosine`, `:manhattan`, `:euclid`, 
 `:hamming`, `:jaccard`, `:sorensendice`, `:bhattacharyya`.
 """
 function similarity(s::Symbol)
@@ -13,6 +13,7 @@ function similarity(s::Symbol)
 end
 
 similarity(::Val{:cosine}) = cosine_similarity
+similarity(::Val{:pmcosine}) = pmcosine_similarity
 similarity(::Val{:manhattan}) = manhattan_similarity
 similarity(::Val{:euclid}) = euclid_similarity
 similarity(::Val{:hamming}) = hamming_similarity
@@ -48,6 +49,25 @@ function cosine_similarity(a::Vector{Bool}, b::Vector{Bool})
     end
 
     return numerator / (sqrt(sum_a) * sqrt(sum_b))
+end
+
+"""
+Absolute cosine similarity between bitstrings, read on the +1/-1 encoding
+(true = +1, false = -1): |agreements - disagreements| / length.
+
+Agreeing on false counts as much as agreeing on true, and a bitstring and its
+complement (e.g., a formula and its negation) have similarity 1. It is the
+pairwise counterpart of `:pmcosine` in `column_similarities`.
+"""
+function pmcosine_similarity(a::Vector{Bool}, b::Vector{Bool})
+    isempty(a) && return 1.0
+    agreements = zero(Int64)
+
+    @inbounds @simd for i in eachindex(a, b)
+        agreements += a[i] == b[i]
+    end
+
+    return abs(2 * agreements - length(a)) / length(a)
 end
 
 """

@@ -29,6 +29,10 @@ function parse_perturbations_commandline()
         "--rng"
         arg_type = Int
         default = 382
+        "--simmeasure"
+        help = "Similarity between the embedded formulae (see src/utilities/similarities.jl)."
+        arg_type = Symbol
+        default = :cosine
     end
     return parse_args(s)
 end
@@ -218,7 +222,7 @@ for bin_id in eachindex(NBINS)
             m -> check(LazyCheckAlgorithm(), f_perturbed, m, ROOT_WORLD), models
         )
 
-        _similarity = cosine_similarity(b_original, b_perturbed)
+        _similarity = similarity(ARGS_PERTURBATIONS["simmeasure"])(b_original, b_perturbed)
 
         PERTURBED_SIMILARITIES[bin_id][f_id] = _similarity
 

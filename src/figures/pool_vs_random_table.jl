@@ -419,7 +419,7 @@ function table_main()
     # 3. the models: pool base (ordered) and random bases (prefixes)
     nbase = min(nmax, length(Eb))
     order = if settings["select"] == :farthest
-        farthest_first_order(column_similarities(Ab, :cosine), nbase)
+        farthest_first_order(column_similarities(Ab, Symbol(pool_settings["simmeasure"])), nbase)
     elseif settings["select"] == :first
         collect(1:nbase)
     else
