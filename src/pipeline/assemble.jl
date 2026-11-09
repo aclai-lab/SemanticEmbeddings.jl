@@ -43,6 +43,10 @@ function parse_assemble_commandline()
         "--fig3sigma"
         arg_type = Float64
         default = 0.6
+        "--tab1size"
+        help = "Base size of Tab. 1; 0 means the largest size."
+        arg_type = Int
+        default = 0
         "--outdir"
         arg_type = String
         required = true
@@ -60,9 +64,9 @@ function errors_table(rows, systems, sigmas, sizes)
     push!(lines, "\\begin{tabular}{|" * (length(sizes) > 1 ? "c|" : "") * "c|" *
                  join(fill("c"^ncols, 3), "|") * "|}")
     push!(lines, "\\hline")
-    lead = length(sizes) > 1 ? "Size & System" : "System"
-    nlead = length(sizes) > 1 ? 2 : 1
-    push!(lines, "\\multirow{2}{*}{$(lead)} & " *
+    lead = length(sizes) > 1 ? ["Size", "System"] : ["System"]
+    nlead = length(lead)
+    push!(lines, join(["\\multirow{2}{*}{$(l)}" for l in lead], " & ") * " & " *
                  join(["\\multicolumn{$(ncols)}{c|}{$(p)}" for p in PROBLEMS], " & ") * " \\\\")
     labels = [fmt_sigma.(sigmas); "\$R\$"]
     push!(lines, "\\cline{$(nlead + 1)-$(nlead + 3 * ncols)} " * "& "^nlead *
@@ -134,9 +138,14 @@ function save_all(fig, base)
     end
 end
 
-function error_panel(rows, systems, σ, problem; title=nothing, xlabel=nothing, ylabel=nothing)
-    p = plot(; legend=:none, grid=true, framestyle=:box, xtickfontsize=14,
-             ytickfontsize=14, guidefontsize=22, titlefontsize=22)
+function error_panel(rows, systems, σ, problem; title=nothing, xlabel=nothing, ylabel=nothing,
+                     stylelegend=false)
+    sizes = sort(unique(x.n for x in rows))
+    # log2 axis: sizes are powers of two, and the small ones carry most of the difference
+    p = plot(; legend=stylelegend ? :topright : :none, legend_columns=2, grid=true,
+             framestyle=:box,
+             xscale=:log2, xticks=(sizes, string.(sizes)), xtickfontsize=12,
+             ytickfontsize=14, guidefontsize=22, titlefontsize=22, legendfontsize=12)
     isnothing(title) || plot!(p; title=title)
     isnothing(xlabel) || plot!(p; xlabel=xlabel)
     isnothing(ylabel) || plot!(p; ylabel=ylabel)
@@ -152,7 +161,8 @@ function error_panel(rows, systems, σ, problem; title=nothing, xlabel=nothing, 
         plot!(p, [x.n for x in ok], [x.pool for x in ok]; label=string(system),
               color=palette[sid], linewidth=2.5, marker=:circle, markersize=2.5)
         plot!(p, [x.n for x in r], [mean(x.random) for x in r]; label="$(system) random",
-              color=palette[sid], linewidth=1.5, linestyle=:dash)
+              color=palette[sid], linewidth=2, linestyle=:dash, marker=:xcross,
+              markersize=4)
     end
     return p
 end
@@ -168,14 +178,16 @@ function error_figures(rows, outdir, fig3sigma)
             push!(panels, error_panel(rk, systems, σ, problem;
                 title=i == 1 ? problem : nothing,
                 xlabel=i == length(sigmas) ? "Size" : nothing,
-                ylabel=j == 1 ? latexstring("\\sigma = $(fmt_sigma(σ))") : nothing))
+                ylabel=j == 1 ? latexstring("\\sigma = $(fmt_sigma(σ))") : nothing,
+                stylelegend=i == 1 && j == 1))
         end
         fig5 = plot(panels...; layout=(length(sigmas), 3), size=(1400, 270 * length(sigmas)))
         save_all(fig5, joinpath(outdir, "fig5_errors_deadends_$(K)"))
 
         if fig3sigma in sigmas
             row = [error_panel(rk, systems, fig3sigma, problem; title=problem,
-                               xlabel="Size", ylabel=j == 1 ? "\\# of errors" : nothing)
+                               xlabel="Size", ylabel=j == 1 ? "\\# of errors" : nothing,
+                               stylelegend=j == 1)
                    for (j, problem) in enumerate(PROBLEMS)]
             fig3 = plot(row...; layout=(1, 3), size=(1400, 450))
             save_all(fig3, joinpath(outdir, "fig3_errors_sigma_$(fmt_sigma(fig3sigma))_deadends_$(K)"))
@@ -257,11 +269,13 @@ function assemble_main()
 
         systems = [s for s in SYSTEM_ORDER if any(r -> r.system == s, rows)]
         sizes = sort(unique(r.n for r in rows))
+        tab1size = a["tab1size"] == 0 ? maximum(sizes) : a["tab1size"]
+        tab1size in sizes || error("--tab1size $(tab1size) is not among the sizes $(sizes)")
         for K in sort(unique(r.deadends for r in rows))
             rk = filter(r -> r.deadends == K, rows)
             sigmas = sort(unique(r.sigma for r in rk))
-            write(joinpath(outdir, "tab1_errors_n_$(maximum(sizes))_deadends_$(K).tex"),
-                  errors_table(rk, systems, sigmas, [maximum(sizes)]))
+            write(joinpath(outdir, "tab1_errors_n_$(tab1size)_deadends_$(K).tex"),
+                  errors_table(rk, systems, sigmas, [tab1size]))
             write(joinpath(outdir, "tab3_errors_all_sizes_deadends_$(K).tex"),
                   errors_table(rk, systems, sigmas, sizes))
         end

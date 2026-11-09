@@ -1,3 +1,4 @@
+using ArgParse
 using Base.Threads
 using Random
 using Serialization
@@ -8,7 +9,33 @@ using PGFPlotsX
 using SoleLogics
 using SoleReasoners
 
-OUTPUT_DIR = joinpath("results", "similarities")
+function parse_perturbations_commandline()
+    s = ArgParseSettings(; description="Similarity of randomly perturbed formulae")
+    @add_arg_table s begin
+        "--basefile"
+        help = "Serialized vector of models used to embed the formulae."
+        arg_type = String
+        default = joinpath(
+            "data",
+            "transformation_base",
+            "adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls",
+        )
+        "--outdir"
+        arg_type = String
+        default = joinpath("results", "similarities")
+        "--nformulae"
+        arg_type = Int
+        default = 1000
+        "--rng"
+        arg_type = Int
+        default = 382
+    end
+    return parse_args(s)
+end
+
+ARGS_PERTURBATIONS = parse_perturbations_commandline()
+
+OUTPUT_DIR = ARGS_PERTURBATIONS["outdir"]
 mkpath(OUTPUT_DIR)
 
 pgfplotsx()
@@ -16,7 +43,7 @@ pgfplotsx()
 include(joinpath("utilities", "similarities.jl"))
 include(joinpath("utilities", "lazy_check.jl"))
 
-rng = Xoshiro(382)
+rng = Xoshiro(ARGS_PERTURBATIONS["rng"])
 
 # preamble to create a pool of formulae
 ROOT_WORLD = SoleLogics.World(1)
@@ -61,7 +88,7 @@ end
 
 modal_height(φ) = height_of_property(φ)
 
-NFORMULAE = 1000
+NFORMULAE = ARGS_PERTURBATIONS["nformulae"]
 FORMULAE = [new_formula(MIN_HEIGHT, MAX_HEIGHT) for _ in 1:NFORMULAE]
 
 # julia> mean(height.(FORMULAE))
@@ -172,14 +199,8 @@ PERTURBED_FORMULAE = [
 ]
 
 # deserialize all the necessary models
-EMB_DIR = joinpath("data", "transformation_base")
-
-models = deserialize(
-    joinpath(
-        EMB_DIR,
-        "adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls",
-    ),
-)
+models = deserialize(ARGS_PERTURBATIONS["basefile"])
+println("Loaded $(length(models)) models from $(ARGS_PERTURBATIONS["basefile"])")
 
 for bin_id in eachindex(NBINS)
     println("Starting bin #$(bin_id)")
