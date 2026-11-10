@@ -70,8 +70,9 @@ function load_pool_base(embpath::String; pool_models=nothing)
 end
 
 """
-Pool indices of up to `K` dead-end models (root without successors), one per
-distinct root valuation, ordered farthest-first w.r.t. the Hamming distance.
+Pool indices of up to `K` one-world models (root seeing no world but itself,
+see `isoneworld`: a dead end in K and K4, a reflexive world in T and S4), one
+per distinct root valuation, ordered farthest-first w.r.t. the Hamming distance.
 """
 function deadend_pool_indices(E, K::Int)
     K <= 0 && return Int[]
@@ -79,7 +80,7 @@ function deadend_pool_indices(E, K::Int)
 
     first_of = Dict{Vector{Bool},Int}()
     for (i, m) in enumerate(E)
-        isdeadend(m, PIPE_ROOT) && get!(first_of, rootvaluation(m), i)
+        isoneworld(m, PIPE_ROOT) && get!(first_of, rootvaluation(m), i)
     end
     valuations = sort(collect(keys(first_of)))
     isempty(valuations) && return Int[]
@@ -109,7 +110,7 @@ function base_selection(base, nmax::Int, K::Int)
     ordered = base.cols[order]
     deadends = deadend_pool_indices(base.E, K)
     if !isempty(deadends)
-        ordered = filter(i -> !isdeadend(base.E[i], PIPE_ROOT), ordered)
+        ordered = filter(i -> !isoneworld(base.E[i], PIPE_ROOT), ordered)
     end
     return (; deadends, ordered)
 end

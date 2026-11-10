@@ -157,7 +157,7 @@ if [[ ! -e "$EXP/parameters.txt" ]]; then
         echo
         echo "== Error tables (src/pipeline/errors.jl)"
         echo "sizes n                      $SIZES"
-        echo "models taken from a base     farthest-first; with K dead-end models, min(K, n/2) of them first"
+        echo "models taken from a base     farthest-first; with K dead-end (one-world) models, min(K, n/2) of them first"
         echo "dead-end variants K          $DEADENDS"
         echo "formula pairs                $NFORMULAE (exact height sampled in 1:$HEIGHT, max modal depth $MAXMODALHEIGHT)"
         echo "ground truth                 Spartacus, timeout ${TIMEOUT}s per call (timed out pairs not counted)"

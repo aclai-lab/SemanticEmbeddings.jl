@@ -160,12 +160,22 @@ function farthest_first_order(S::AbstractMatrix{<:Real}, n::Int)
     return order
 end
 
-# Dead-end models
+# Dead-end (one-world) models
 
 isdeadend(m, ROOT_WORLD) = isempty(collect(accessibles(m, ROOT_WORLD)))
 
 """
-Up to `K` dead-end models of the model checked pool the base was built from,
+Whether the root of `m` sees no world but itself. Every pool model has all its
+worlds reachable from the root, so these are exactly the one-world models: a
+dead end in K and K4, a single reflexive world in T and S4. In such a model the
+modalities collapse onto the root, so what it satisfies depends only on the
+root valuation; similarity filtering discards them as redundant, yet they are
+the only witnesses of many satisfiable formulae (e.g., those implying □⊥ in K).
+"""
+isoneworld(m, ROOT_WORLD) = all(==(ROOT_WORLD), accessibles(m, ROOT_WORLD))
+
+"""
+Up to `K` one-world models (see `isoneworld`) of the model checked pool the base was built from,
 one per distinct valuation of the root; the valuations are ordered
 farthest-first w.r.t. the Hamming distance, so that any prefix is spread.
 """
@@ -185,7 +195,7 @@ function pool_deadends(pool_settings, AP, ROOT_WORLD, K::Int)
 
     byvaluation = Dict{Vector{Bool},SoleLogics.KripkeStructure}()
     for m in E
-        isdeadend(m, ROOT_WORLD) && get!(byvaluation, rootvaluation(m), m)
+        isoneworld(m, ROOT_WORLD) && get!(byvaluation, rootvaluation(m), m)
     end
     valuations = sort(collect(keys(byvaluation)))
 
@@ -199,7 +209,7 @@ function pool_deadends(pool_settings, AP, ROOT_WORLD, K::Int)
         push!(chosen, best)
     end
 
-    println("Dead-end models: $(count(m -> isdeadend(m, ROOT_WORLD), E)) in the " *
+    println("One-world models: $(count(m -> isoneworld(m, ROOT_WORLD), E)) in the " *
             "pool, $(length(valuations)) distinct root valuations, " *
             "$(length(chosen)) used")
     return [byvaluation[valuations[i]] for i in chosen]
@@ -429,7 +439,7 @@ function table_main()
     deadend_models = SoleLogics.KripkeStructure[]
     if settings["deadends"] > 0
         deadend_models = pool_deadends(pool_settings, AP, ROOT_WORLD, settings["deadends"])
-        order = filter(i -> !isdeadend(Eb[i], ROOT_WORLD), order)
+        order = filter(i -> !isoneworld(Eb[i], ROOT_WORLD), order)
     end
     base_models = Eb[order]
 
