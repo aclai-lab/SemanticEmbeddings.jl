@@ -121,3 +121,33 @@ function sent(
 )
     return sval(→(φ, ψ); system=system)
 end  # φ => ψ
+
+"""
+Run Spartacus on `φ` and parse its own report: the answer (`true`, `false`, or
+`nothing` on timeout), the internal total time in seconds (millisecond
+resolution), the number of branches and of rule applications (0 when Spartacus
+solves the problem before searching), and the wall-clock time of the call.
+"""
+function spartacus_stats(φ; system::Symbol=:K, timeout::Int=60)
+    exe = joinpath(@__DIR__, "spartacus", "spartacus")
+    cmd = `$exe --formula=$(soletospartacus(φ)) --timeout=$timeout`
+    if system == :K4
+        cmd = `$cmd --transitive`
+    elseif system == :T
+        cmd = `$cmd --reflexive`
+    elseif system == :S4
+        cmd = `$cmd --reflexive --transitive`
+    end
+
+    t0 = time_ns()
+    out = read(cmd, String)
+    wall = (time_ns() - t0) / 1e9
+
+    field(name) = (m = match(Regex("$(name):\\s*([0-9.]+)"), out);
+                   isnothing(m) ? 0.0 : parse(Float64, m[1]))
+    last = strip(split(strip(out), '\n')[end])
+    answer = last == "satisfiable" ? true : last == "unsatisfiable" ? false : nothing
+
+    return (; answer, internal=field("Total time"), branches=Int(field("#Branches")),
+            rules=Int(field("#Rule applications")), wall)
+end
