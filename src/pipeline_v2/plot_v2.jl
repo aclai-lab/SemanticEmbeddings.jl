@@ -17,6 +17,8 @@ pgfplotsx()
 
 const V2_SYSTEMS = [:K, :K4, :T, :S4]
 
+xof(r) = hasproperty(r, :x) ? r.x : r.ratio
+
 function plot_v2_main()
     s = ArgParseSettings(; description="Summary figure of pipeline v2")
     @add_arg_table s begin
@@ -27,11 +29,19 @@ function plot_v2_main()
         "--out"
         arg_type = String
         required = true
+        "--xlabel"
+        help = "Label of the horizontal axis."
+        arg_type = String
+        default = "Clauses per letter, L/N"
+        "--linearx"
+        help = "Linear horizontal axis (default: logarithmic, base 2)."
+        action = :store_true
     end
     a = parse_args(s)
 
     palette = Plots.palette(:tab10)
-    common = (; grid=true, framestyle=:box, xscale=:log2, legend=:none, xlabel="Clauses per letter, L/N",
+    common = (; grid=true, framestyle=:box, xscale=a["linearx"] ? :identity : :log2, legend=:none,
+              xlabel=a["xlabel"],
               xtickfontsize=11, ytickfontsize=11, guidefontsize=15, titlefontsize=15, legendfontsize=11)
     psat = plot(; common..., title="Satisfiable (\\%)", ylims=(-3, 103), legend=:bottomleft)
     ptime = plot(; common..., title="Spartacus time (s)", yscale=:log10)
@@ -44,29 +54,38 @@ function plot_v2_main()
         rows = d["summary"]
         system = rows[1].system
         c = palette[findfirst(==(system), V2_SYSTEMS)]
-        x = [r.ratio for r in rows]
+        x = [xof(r) for r in rows]
         append!(ratios, x)
 
         plot!(psat, x, [100 * r.sat_fraction for r in rows]; label=string(system), color=c,
               linewidth=2.5, marker=:circle, markersize=3)
 
         t = filter(r -> r.spartacus_median > 0, rows)
-        plot!(ptime, [r.ratio for r in t], [r.spartacus_median for r in t]; label="", color=c,
+        plot!(ptime, [xof(r) for r in t], [r.spartacus_median for r in t]; label="", color=c,
               linewidth=2.5, marker=:circle, markersize=3)
         t = filter(r -> r.spartacus_max > 0, rows)
-        plot!(ptime, [r.ratio for r in t], [r.spartacus_max for r in t]; label="", color=c,
+        plot!(ptime, [xof(r) for r in t], [r.spartacus_max for r in t]; label="", color=c,
               linewidth=1.8, linestyle=:dash)
 
         t = filter(r -> !isnan(r.base_coverage), rows)
-        plot!(pcov, [r.ratio for r in t], [100 * r.base_coverage for r in t]; label="", color=c,
+        plot!(pcov, [xof(r) for r in t], [100 * r.base_coverage for r in t]; label="", color=c,
               linewidth=2.5, marker=:circle, markersize=3)
-        plot!(pcov, [r.ratio for r in t], [100 * r.pool_coverage for r in t]; label="", color=c,
+        plot!(pcov, [xof(r) for r in t], [100 * r.pool_coverage for r in t]; label="", color=c,
               linewidth=1.8, linestyle=:dash)
 
-        plot!(pspeed, x, [r.spartacus_total / r.racing_total for r in rows]; label="", color=c,
-              linewidth=2.5, marker=:circle, markersize=3)
-        plot!(pspeed, x, [r.spartacus_total / r.sequential_total for r in rows]; label="", color=c,
-              linewidth=1.8, linestyle=:dash)
+        if hasproperty(rows[1], :spartacus_net_total)
+            # random_race_v2.jl: Spartacus's net solving time (wall time minus startup), racing only
+            t = filter(r -> r.spartacus_net_total > 0 && r.racing_net_total > 0, rows)
+            plot!(pspeed, [xof(r) for r in t], [r.spartacus_net_total / r.racing_net_total for r in t];
+                  label="", color=c, linewidth=2.5, marker=:circle, markersize=3)
+        else
+            # speedups only where Spartacus's own (1 ms resolution) time is not zero
+            t = filter(r -> r.spartacus_total > 0 && r.racing_total > 0, rows)
+            plot!(pspeed, [xof(r) for r in t], [r.spartacus_total / r.racing_total for r in t]; label="",
+                  color=c, linewidth=2.5, marker=:circle, markersize=3)
+            plot!(pspeed, [xof(r) for r in t], [r.spartacus_total / r.sequential_total for r in t]; label="",
+                  color=c, linewidth=1.8, linestyle=:dash)
+        end
     end
     hline!(pspeed, [1.0]; color=:black, linewidth=1, label="")
 
