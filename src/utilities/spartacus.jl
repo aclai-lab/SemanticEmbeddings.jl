@@ -127,8 +127,18 @@ Run Spartacus on `φ` and parse its own report: the answer (`true`, `false`, or
 `nothing` on timeout), the internal total time in seconds (millisecond
 resolution), the number of branches and of rule applications (0 when Spartacus
 solves the problem before searching), and the wall-clock time of the call.
+
+`options` are extra command line options of Spartacus (for instance
+`["--exp-ord=[@nAE|<"]` applies the diamond rule last, `["--lazy=off"]`
+disables lazy branching). With `showmodel=true` the model of a satisfiable
+formula is requested and returned as `model`: a vector of nodes
+`(; id, props, succ)` in Spartacus's own numbering (node 0 satisfies the
+formula), where `succ` lists the successors through ordinary edges and
+through blocked diamonds alike, before any reflexive or transitive closure.
+Otherwise, or for unsatisfiable formulae, `model` is `nothing`.
 """
-function spartacus_stats(φ; system::Symbol=:K, timeout::Int=60)
+function spartacus_stats(φ; system::Symbol=:K, timeout::Int=60, options::Vector{String}=String[],
+                         showmodel::Bool=false)
     exe = joinpath(@__DIR__, "spartacus", "spartacus")
     cmd = `$exe --formula=$(soletospartacus(φ)) --timeout=$timeout`
     if system == :K4
@@ -138,6 +148,10 @@ function spartacus_stats(φ; system::Symbol=:K, timeout::Int=60)
     elseif system == :S4
         cmd = `$cmd --reflexive --transitive`
     end
+    for o in options
+        cmd = `$cmd $o`
+    end
+    showmodel && (cmd = `$cmd --showModel`)
 
     t0 = time_ns()
     out = read(cmd, String)
@@ -145,9 +159,46 @@ function spartacus_stats(φ; system::Symbol=:K, timeout::Int=60)
 
     field(name) = (m = match(Regex("$(name):\\s*([0-9.]+)"), out);
                    isnothing(m) ? 0.0 : parse(Float64, m[1]))
-    last = strip(split(strip(out), '\n')[end])
+    report = showmodel ? first(split(out, "--MODEL")) : out
+    last = strip(split(strip(report), '\n')[end])
     answer = last == "satisfiable" ? true : last == "unsatisfiable" ? false : nothing
+    model = (showmodel && answer === true) ? parse_spartacus_model(out) : nothing
 
     return (; answer, internal=field("Total time"), branches=Int(field("#Branches")),
-            rules=Int(field("#Rule applications")), wall)
+            rules=Int(field("#Rule applications")), wall, model)
+end
+
+"""
+Parse the `--showModel` output of Spartacus into a vector of nodes
+`(; id, props, succ)`: `props` the propositions true at the node, `succ` the
+ids of its successors (ordinary and blocked edges, every relation).
+"""
+function parse_spartacus_model(out::AbstractString)
+    nodes = []
+    id = -1
+    props = String[]
+    succ = Int[]
+    inmodel = false
+    flush!() = id >= 0 && push!(nodes, (; id, props, succ))
+    for line in split(out, '\n')
+        if startswith(line, "--MODEL")
+            inmodel = true
+        elseif inmodel && startswith(line, "Node ")
+            flush!()
+            id = parse(Int, split(strip(line[6:end]))[1])
+            props = String[]
+            succ = Int[]
+        elseif inmodel && startswith(line, "propositions:")
+            props = [String(strip(x)) for x in split(line[14:end], ',') if !isempty(strip(x))]
+        elseif inmodel && (startswith(line, "successors:") || startswith(line, "blocked:"))
+            body = line[(findfirst(':', line) + 1):end]
+            for x in split(body, ',')
+                x = strip(x)
+                isempty(x) && continue
+                push!(succ, parse(Int, split(x, ':')[end]))
+            end
+        end
+    end
+    flush!()
+    return nodes
 end

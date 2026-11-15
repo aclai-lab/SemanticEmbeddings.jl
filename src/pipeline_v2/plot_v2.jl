@@ -19,6 +19,9 @@ const V2_SYSTEMS = [:K, :K4, :T, :S4]
 
 xof(r) = hasproperty(r, :x) ? r.x : r.ratio
 
+# draw a series only if it has points (PGFPlotsX fails on empty series)
+addline!(p, xs, ys; kw...) = isempty(xs) ? p : plot!(p, xs, ys; kw...)
+
 function plot_v2_main()
     s = ArgParseSettings(; description="Summary figure of pipeline v2")
     @add_arg_table s begin
@@ -57,33 +60,46 @@ function plot_v2_main()
         x = [xof(r) for r in rows]
         append!(ratios, x)
 
-        plot!(psat, x, [100 * r.sat_fraction for r in rows]; label=string(system), color=c,
+        addline!(psat, x, [100 * r.sat_fraction for r in rows]; label=string(system), color=c,
               linewidth=2.5, marker=:circle, markersize=3)
 
-        t = filter(r -> r.spartacus_median > 0, rows)
-        plot!(ptime, [xof(r) for r in t], [r.spartacus_median for r in t]; label="", color=c,
-              linewidth=2.5, marker=:circle, markersize=3)
-        t = filter(r -> r.spartacus_max > 0, rows)
-        plot!(ptime, [xof(r) for r in t], [r.spartacus_max for r in t]; label="", color=c,
-              linewidth=1.8, linestyle=:dash)
+        if hasproperty(rows[1], :spartacus_net_total)
+            # random_race_v2.jl: Spartacus's own clock (1 ms resolution) reads 0 on most of
+            # these formulae, so show the mean net time per formula (wall time minus
+            # startup, solid) and the mean time of the racing hybrid (dashed)
+            plot!(ptime; title="Mean time per formula (s)")
+            t = filter(r -> r.spartacus_net_total > 0, rows)
+            addline!(ptime, [xof(r) for r in t], [r.spartacus_net_total / r.samples for r in t]; label="",
+                  color=c, linewidth=2.5, marker=:circle, markersize=3)
+            t = filter(r -> r.racing_net_total > 0, rows)
+            addline!(ptime, [xof(r) for r in t], [r.racing_net_total / r.samples for r in t]; label="",
+                  color=c, linewidth=1.8, linestyle=:dash)
+        else
+            t = filter(r -> r.spartacus_median > 0, rows)
+            addline!(ptime, [xof(r) for r in t], [r.spartacus_median for r in t]; label="", color=c,
+                  linewidth=2.5, marker=:circle, markersize=3)
+            t = filter(r -> r.spartacus_max > 0, rows)
+            addline!(ptime, [xof(r) for r in t], [r.spartacus_max for r in t]; label="", color=c,
+                  linewidth=1.8, linestyle=:dash)
+        end
 
         t = filter(r -> !isnan(r.base_coverage), rows)
-        plot!(pcov, [xof(r) for r in t], [100 * r.base_coverage for r in t]; label="", color=c,
+        addline!(pcov, [xof(r) for r in t], [100 * r.base_coverage for r in t]; label="", color=c,
               linewidth=2.5, marker=:circle, markersize=3)
-        plot!(pcov, [xof(r) for r in t], [100 * r.pool_coverage for r in t]; label="", color=c,
+        addline!(pcov, [xof(r) for r in t], [100 * r.pool_coverage for r in t]; label="", color=c,
               linewidth=1.8, linestyle=:dash)
 
         if hasproperty(rows[1], :spartacus_net_total)
             # random_race_v2.jl: Spartacus's net solving time (wall time minus startup), racing only
             t = filter(r -> r.spartacus_net_total > 0 && r.racing_net_total > 0, rows)
-            plot!(pspeed, [xof(r) for r in t], [r.spartacus_net_total / r.racing_net_total for r in t];
+            addline!(pspeed, [xof(r) for r in t], [r.spartacus_net_total / r.racing_net_total for r in t];
                   label="", color=c, linewidth=2.5, marker=:circle, markersize=3)
         else
             # speedups only where Spartacus's own (1 ms resolution) time is not zero
             t = filter(r -> r.spartacus_total > 0 && r.racing_total > 0, rows)
-            plot!(pspeed, [xof(r) for r in t], [r.spartacus_total / r.racing_total for r in t]; label="",
+            addline!(pspeed, [xof(r) for r in t], [r.spartacus_total / r.racing_total for r in t]; label="",
                   color=c, linewidth=2.5, marker=:circle, markersize=3)
-            plot!(pspeed, [xof(r) for r in t], [r.spartacus_total / r.sequential_total for r in t]; label="",
+            addline!(pspeed, [xof(r) for r in t], [r.spartacus_total / r.sequential_total for r in t]; label="",
                   color=c, linewidth=1.8, linestyle=:dash)
         end
     end
