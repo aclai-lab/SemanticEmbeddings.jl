@@ -15,7 +15,7 @@ using PGFPlotsX
 
 pgfplotsx()
 
-const CNF_SYSTEMS = [:K, :K4, :T, :S4]
+const CNF_SYSTEMS = [:K, :K4, :T, :S4, :D, :D4, :S5]
 
 function parse_cnf_plot_commandline()
     s = ArgParseSettings(; description="Plot the modal 3-CNF sweep")

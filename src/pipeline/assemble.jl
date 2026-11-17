@@ -25,8 +25,9 @@ using PGFPlotsX
 pgfplotsx()
 
 const PROBLEMS = ["Satisfiability", "Equivalence", "Entailment"]
-const SYSTEM_ORDER = [:K, :K4, :T, :S4]
-const SYSTEM_COLORS = Dict(:K => "blue", :K4 => "orange", :T => "green!60!black", :S4 => "red")
+const SYSTEM_ORDER = [:K, :K4, :T, :S4, :D, :D4, :S5]
+const SYSTEM_COLORS = Dict(:K => "blue", :K4 => "orange", :T => "green!60!black", :S4 => "red",
+                           :D => "violet", :D4 => "brown", :S5 => "cyan!60!black")
 const SIGMA_MARKS = ["square", "star", "triangle", "diamond", "o", "pentagon"]
 
 function parse_assemble_commandline()
@@ -152,7 +153,7 @@ function error_panel(rows, systems, σ, problem; title=nothing, xlabel=nothing, 
     palette = Plots.palette(:tab10)
 
     for system in systems
-        # fixed colour per system, as in the article: K, K4, T, S4
+        # fixed colour per system, as in the article: K, K4, T, S4 (then D, D4, S5)
         sid = findfirst(==(system), SYSTEM_ORDER)
         r = sort(filter(x -> x.system == system && x.sigma == σ && x.problem == problem, rows);
                  by=x -> x.n)

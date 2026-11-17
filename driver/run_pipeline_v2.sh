@@ -61,7 +61,7 @@ esac
 : "${DEPTHS:=1 2}"                    # modal depths of all formulae
 : "${PPROPS:=0 0.5}"                  # propositional probabilities of all formulae
 : "${TREEDEPTHS_KT:=2}"               # tree depths in K and T (= the max modal depth of the formulae)
-: "${TREEDEPTHS_K4S4:=2 3}"           # tree depths in K4 and S4 (transitivity: one deeper too)
+: "${TREEDEPTHS_K4S4:=2 3}"           # tree depths in K4, S4, D4 and S5 (transitivity: one deeper too)
 : "${MAXWORLDS:=64}"
 : "${MAXBRANCH:=6}"
 : "${SIMMEASURE:=pmcosine}"
@@ -77,7 +77,7 @@ esac
 : "${SPARTACUS_SIZE:=512}"
 : "${SPARTACUS_RNG:=1312}"
 
-treedepths_of() { case "$1" in K4 | S4) echo "$TREEDEPTHS_K4S4" ;; *) echo "$TREEDEPTHS_KT" ;; esac; }
+treedepths_of() { case "$1" in K4 | S4 | D4 | S5) echo "$TREEDEPTHS_K4S4" ;; *) echo "$TREEDEPTHS_KT" ;; esac; }
 
 # Experiment folder
 
@@ -145,7 +145,7 @@ if [[ ! -e "$EXP/parameters.txt" ]]; then
         echo "pool size (formulae, models) $POOL x $POOL"
         echo "letters N                    $LETTERS"
         echo "pool formulae                random modal 3-CNF, L/N in {$POOL_RATIOS}, modal depth in {$DEPTHS}, pprop in {$PPROPS}"
-        echo "pool models                  2^N one-world models + trees: depth {$TREEDEPTHS_KT} (K, T) / {$TREEDEPTHS_K4S4} (K4, S4), <= $MAXWORLDS worlds, branching <= $MAXBRANCH, closed for the system"
+        echo "pool models                  2^N one-world models + trees: depth {$TREEDEPTHS_KT} (K, T, D) / {$TREEDEPTHS_K4S4} (K4, S4, D4, S5), <= $MAXWORLDS worlds, branching <= $MAXBRANCH, closed for the system"
         echo "model checking               bitset checker (src/utilities/bitset_check.jl)"
         echo "isolation                    formulae first, until a round removes nothing"
         echo "pool seed                    $POOL_RNG"

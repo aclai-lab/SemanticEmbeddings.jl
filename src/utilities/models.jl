@@ -88,7 +88,8 @@ end
     function apply_system!(graph::ABSTRACT_GRAPH, system::Symbol)
 
 Make a graph compliant with the closures typical of a modal logic `system` 
-(`K`, `T`, `S4`, `K4`, `B`, `D`, `S5`).
+(`K`, `T`, `S4`, `K4`, `B`, `D`, `D4`, `S5`).
+Seriality (D, D4) is applied last: a world without successors gets a self-loop.
 """
 function apply_system!(graph::ABSTRACT_GRAPH, system::Symbol)
     # trivial
@@ -102,7 +103,7 @@ function apply_system!(graph::ABSTRACT_GRAPH, system::Symbol)
     end
 
     # transitivity
-    if system in [:K4, :S4, :S5]
+    if system in [:K4, :S4, :S5, :D4]
         _apply_transitivity!(graph)
     end
 
@@ -112,7 +113,7 @@ function apply_system!(graph::ABSTRACT_GRAPH, system::Symbol)
     end
 
     # serial 
-    if system == :D
+    if system in (:D, :D4)
         _apply_seriality!(graph)
     end
 

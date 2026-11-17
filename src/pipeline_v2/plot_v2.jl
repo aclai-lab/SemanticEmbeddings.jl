@@ -1,6 +1,6 @@
 # Pipeline v2, stage 4: the summary figure of the comparison with Spartacus.
 # One row of four panels against the clauses per letter L/N, one line per
-# system (K blue, K4 orange, T green, S4 red):
+# system (K blue, K4 orange, T green, S4 red, then D, D4, S5):
 #   1. satisfiable formulae (%);
 #   2. Spartacus internal time: median (solid) and maximum (dashed);
 #   3. witness coverage of the satisfiable formulae: base (solid), pool (dashed);
@@ -15,7 +15,7 @@ using Serialization
 
 pgfplotsx()
 
-const V2_SYSTEMS = [:K, :K4, :T, :S4]
+const V2_SYSTEMS = [:K, :K4, :T, :S4, :D, :D4, :S5]
 
 xof(r) = hasproperty(r, :x) ? r.x : r.ratio
 

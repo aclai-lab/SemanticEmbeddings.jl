@@ -160,6 +160,11 @@ of successors of a world, both in the quotient before closure.
 function spartacus_bitset_model(nodes, AP, system::Symbol)
     byid = Dict(n.id => n for n in nodes)
     haskey(byid, 0) || error("Spartacus model without node 0")
+    if system == :S5
+        # S5 is decided with the universal modality: every printed world is in
+        # the model and, the relation being universal, the root sees them all
+        byid[0] = (; id=0, props=byid[0].props, succ=unique(vcat(byid[0].succ, [n.id for n in nodes])))
+    end
     order = Int[0]
     seen = Set([0])
     k = 1
@@ -227,6 +232,6 @@ function spartacus_bitset_model(nodes, AP, system::Symbol)
 end
 
 "The envelope of the pool's tree generator: maximal depth per system."
-envelope_depth(system::Symbol) = system in (:K4, :S4) ? 3 : 2
+envelope_depth(system::Symbol) = system in (:K4, :S4, :D4, :S5) ? 3 : 2
 
 fmt_time(t) = t < 1e-3 ? @sprintf("%.0f us", 1e6 * t) : t < 1 ? @sprintf("%.1f ms", 1e3 * t) : @sprintf("%.2f s", t)

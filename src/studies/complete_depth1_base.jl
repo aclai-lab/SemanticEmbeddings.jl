@@ -11,8 +11,11 @@
 # answers exactly, with a few million word operations per formula.
 #
 # Systems: K and K4 coincide on depth-1 formulae (a star is transitive), as
-# do T and S4 (a reflexive star is transitive); in the reflexive case the root
-# is its own successor, so a box at the root also constrains the root.
+# do T, S4 and S5 (a reflexive star whose leaves see themselves is enough for
+# the root: in the reflexive case the root is its own successor, so a box at
+# the root also constrains the root), and D and D4 (serial: the root must have
+# at least one successor, so the models with an empty successor set are
+# excluded).
 #
 # Random depth-1 3-CNF formulae (same generator as the pipeline, modal depth 1)
 # at the levels in --ratios are decided by the complete base and by Spartacus;
@@ -63,13 +66,14 @@ end
 struct CompleteBase
     N::Int
     reflexive::Bool
+    serial::Bool
     nbits::Int
     words::Int
     cache::Dict{String,Vector{UInt64}}
     lock::ReentrantLock
 end
-CompleteBase(N::Int, reflexive::Bool) = (nb = 1 << (N + (1 << N));
-    CompleteBase(N, reflexive, nb, nb >> 6, Dict{String,Vector{UInt64}}(), ReentrantLock()))
+CompleteBase(N::Int, reflexive::Bool, serial::Bool=false) = (nb = 1 << (N + (1 << N));
+    CompleteBase(N, reflexive, serial, nb, nb >> 6, Dict{String,Vector{UInt64}}(), ReentrantLock()))
 
 "The valuations (as integers) that satisfy a propositional clause (a disjunction of literals)."
 function valuation_mask(cb::CompleteBase, C, AP)
@@ -142,6 +146,10 @@ function decide(cb::CompleteBase, φ, AP, acc::Vector{UInt64}, cl::Vector{UInt64
             acc[w] &= cl[w]
         end
     end
+    if cb.serial
+        # the models with an empty successor set (S = 0) are the first 2^N bits
+        acc[1] &= ~((UInt64(1) << (1 << cb.N)) - 1)
+    end
     sat = any(!=(UInt64(0)), acc)
     worlds = 0
     if sat
@@ -170,7 +178,7 @@ function depth1_main()
     N = a["letters"]
     N <= 4 || error("the complete base needs 2^(N + 2^N) bits: N = $(N) is too large")
     AP = v2_alphabet(N)
-    cb = CompleteBase(N, system in (:T, :S4))
+    cb = CompleteBase(N, system in (:T, :S4, :S5), system in (:D, :D4))
     println("[$(timestamp())] $(system): complete depth-1 base of $(cb.nbits) models ($(cb.words) words per vector), $(nthreads()) threads")
 
     rng = Xoshiro(a["rng"])

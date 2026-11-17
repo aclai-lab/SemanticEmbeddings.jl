@@ -7,7 +7,7 @@
 #     in --pprops and L = round(ratio * N) clauses, ratio in --ratios;
 #   - models: `tree_model` draws a shallow, wide tree (depth in --treedepths,
 #     at most --maxworlds <= 64 worlds, children valuations mostly distinct),
-#     closed for the system (loops in T, transitivity in K4, both in S4); the
+#     closed for the system (see `close_for_system!`: K, K4, T, S4, D, D4, S5); the
 #     2^N one-world models (`oneworld_models`) are added to every pool.
 # Models are `BitsetModel`s and every model check goes through the bitset
 # checker (src/utilities/bitset_check.jl). Isolation, similarities and the
@@ -49,20 +49,40 @@ end
 bit(i) = UInt64(1) << (i - 1)
 
 """
-Close the successor masks of a bitset model for `system`: reflexive (T, S4)
-and/or transitive (K4, S4).
+Close the successor masks of a bitset model for `system`:
+  - K: nothing;
+  - T: reflexive (a loop at every world);
+  - K4: transitive;
+  - S4: reflexive and transitive;
+  - D: serial (a world without successors gets a self-loop);
+  - D4: transitive, then serial;
+  - S5: an equivalence relation (reflexive, symmetric, transitive), so every
+    connected part of the model becomes one cluster where all worlds see all.
 """
 function close_for_system!(succ::Vector{UInt64}, system::Symbol)
+    system in (:K, :K4, :T, :S4, :D, :D4, :S5) ||
+        throw(ArgumentError("unknown system $(system)"))
     n = length(succ)
-    if system in (:T, :S4)
+    if system == :S5
+        # symmetric: whoever is seen sees back
+        for u in 1:n, v in 1:n
+            (succ[u] & bit(v)) != 0 && (succ[v] |= bit(u))
+        end
+    end
+    if system in (:T, :S4, :S5)
         for w in 1:n
             succ[w] |= bit(w)
         end
     end
-    if system in (:K4, :S4)
+    if system in (:K4, :S4, :D4, :S5)
         # Warshall on bitmasks: whoever reaches k also reaches k's successors
         for k in 1:n, i in 1:n
             (succ[i] & bit(k)) != 0 && (succ[i] |= succ[k])
+        end
+    end
+    if system in (:D, :D4)
+        for w in 1:n
+            succ[w] == 0 && (succ[w] |= bit(w))
         end
     end
     return succ
@@ -114,7 +134,8 @@ end
 
 """
 The 2^N one-world models of `system`, one per valuation: a dead end in K and
-K4, a single reflexive world in T and S4.
+K4, a single reflexive world in T, S4, D, D4 and S5 (seriality forces the loop
+in D and D4).
 """
 function oneworld_models(N::Int, system::Symbol)
     return [begin

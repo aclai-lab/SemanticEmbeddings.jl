@@ -10,7 +10,34 @@ function installspartacus()
     end
 end
 
-function soletospartacus(φ::Union{Atom,BooleanTruth,SyntaxBranch})
+# Modal systems decided through Spartacus. K, K4, T, S4, D and D4 are frame
+# conditions on the single relation `a` (--reflexive, --transitive, --serial).
+# S5 has no frame option in Spartacus (it needs symmetry); for one relation,
+# S5-satisfiability coincides with satisfiability with the universal modality,
+# so in S5 every □ is written as A ("in every world") and every ◊ as E ("in
+# some world") and no frame option is passed.
+const SPARTACUS_SYSTEMS = (:K, :K4, :T, :S4, :D, :D4, :S5)
+
+"Spartacus's command line options for the frame conditions of `system`."
+function spartacus_flags(system::Symbol)
+    system in SPARTACUS_SYSTEMS ||
+        throw(ArgumentError("system must be one of $(SPARTACUS_SYSTEMS), got $(system)"))
+    system == :K4 && return ["--transitive"]
+    system == :T && return ["--reflexive"]
+    system == :S4 && return ["--reflexive", "--transitive"]
+    system == :D && return ["--serial"]
+    system == :D4 && return ["--serial", "--transitive"]
+    return String[]   # K, and S5 through the universal modality
+end
+
+"""
+    soletospartacus(φ; system=:K)
+
+The formula `φ` in Spartacus's syntax: □ and ◊ on the relation `a`, or, in
+S5, the universal modalities A and E.
+"""
+function soletospartacus(φ::Union{Atom,BooleanTruth,SyntaxBranch}; system::Symbol=:K)
+    box, dia = system == :S5 ? (['A'], ['E']) : (['[', 'a', ']'], ['<', 'a', '>'])
     s = syntaxstring(φ)
     r = Vector{Char}()
     for c in s
@@ -23,9 +50,9 @@ function soletospartacus(φ::Union{Atom,BooleanTruth,SyntaxBranch})
         elseif c == '→'
             push!(r, '-', '>')
         elseif c == '◊'
-            push!(r, '<', 'a', '>')
+            append!(r, dia)
         elseif c == '□'
-            push!(r, '[', 'a', ']')
+            append!(r, box)
         elseif c == '⊤'
             push!(r, '1')
         elseif c == '⊥'
@@ -48,21 +75,10 @@ function ssat(
     filepath = "$(tempdir())/temp$uuid"
     touch(filepath)
     open(filepath, "w") do file
-        write(file, soletospartacus(φ))
+        write(file, soletospartacus(φ; system))
     end
 
-    cmd = `$s --file="$filepath"`
-
-    # update the cmd (properties at the end) depending on the logical system
-    if system == :K4
-        cmd = `$cmd --transitive`
-    elseif system == :T
-        cmd = `$cmd --reflexive`
-    elseif system == :S4
-        cmd = `$cmd --reflexive --transitive`
-    else
-        # the good old :K; do nothing, cmd is already good
-    end
+    cmd = `$s --file="$filepath" $(spartacus_flags(system))`
 
     if isnothing(timeout)
         # run(pipeline(`$s --file="$filepath"`; stdout=b))
@@ -140,14 +156,7 @@ Otherwise, or for unsatisfiable formulae, `model` is `nothing`.
 function spartacus_stats(φ; system::Symbol=:K, timeout::Int=60, options::Vector{String}=String[],
                          showmodel::Bool=false)
     exe = joinpath(@__DIR__, "spartacus", "spartacus")
-    cmd = `$exe --formula=$(soletospartacus(φ)) --timeout=$timeout`
-    if system == :K4
-        cmd = `$cmd --transitive`
-    elseif system == :T
-        cmd = `$cmd --reflexive`
-    elseif system == :S4
-        cmd = `$cmd --reflexive --transitive`
-    end
+    cmd = `$exe --formula=$(soletospartacus(φ; system)) --timeout=$timeout $(spartacus_flags(system))`
     for o in options
         cmd = `$cmd $o`
     end

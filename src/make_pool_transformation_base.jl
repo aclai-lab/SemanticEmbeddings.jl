@@ -124,7 +124,7 @@ function parse_commandline()
         default = 500
 
         "--system", "-l"
-        help = "Logical system; value con be K, T, S4, K4, B, D, S5."
+        help = "Logical system; value can be K, T, S4, K4, B, D, D4, S5."
         arg_type = Symbol
         default = :K
 
