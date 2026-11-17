@@ -36,3 +36,10 @@ logs/**/*.log
 NOTES.md
 
 src/utilities/spartacus
+
+# TANCS-2000 benchmark problems (downloaded from the Internet Archive copy of
+# http://apt.cs.manchester.ac.uk/ftp/pub/schmidt/TANCS2000/, see data/tancs2000/README.md)
+data/tancs2000/
+
+# MQBF benchmarks (TANCS-2000, plain and modalized) from the MoSaiC page, see data/mqbf_mosaic/README.md
+data/mqbf_mosaic/
