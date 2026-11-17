@@ -15,7 +15,7 @@ end
 # S5 has no frame option in Spartacus (it needs symmetry); for one relation,
 # S5-satisfiability coincides with satisfiability with the universal modality,
 # so in S5 every □ is written as A ("in every world") and every ◊ as E ("in
-# some world") and no frame option is passed.
+# some world"), with early conflict detection off (see `spartacus_flags`).
 const SPARTACUS_SYSTEMS = (:K, :K4, :T, :S4, :D, :D4, :S5)
 
 "Spartacus's command line options for the frame conditions of `system`."
@@ -27,7 +27,12 @@ function spartacus_flags(system::Symbol)
     system == :S4 && return ["--reflexive", "--transitive"]
     system == :D && return ["--serial"]
     system == :D4 && return ["--serial", "--transitive"]
-    return String[]   # K, and S5 through the universal modality
+    # S5 goes through the universal modality, where Spartacus 1.1.3's early
+    # conflict detection gives wrong "unsatisfiable" answers (found 2026-11-17:
+    # Eq & r & (~Er | t) & Aq is reported unsatisfiable, yet one world with q,
+    # r, t satisfies it; with --ecd=off the answer is right), so it is off there
+    system == :S5 && return ["--ecd=off"]
+    return String[]   # K
 end
 
 """
@@ -156,14 +161,28 @@ Otherwise, or for unsatisfiable formulae, `model` is `nothing`.
 function spartacus_stats(φ; system::Symbol=:K, timeout::Int=60, options::Vector{String}=String[],
                          showmodel::Bool=false)
     exe = joinpath(@__DIR__, "spartacus", "spartacus")
-    cmd = `$exe --formula=$(soletospartacus(φ; system)) --timeout=$timeout $(spartacus_flags(system))`
+    text = soletospartacus(φ; system)
+    # Linux limits a single command line argument to 128 KB: long formulae
+    # (3-CNF of modal depth 3 at high L/N) go through a temporary file
+    tmp = nothing
+    if sizeof(text) > 64_000
+        tmp = joinpath(tempdir(), "spartacus_$(UUIDs.uuid4()).txt")
+        write(tmp, text)
+        cmd = `$exe --file=$tmp --timeout=$timeout $(spartacus_flags(system))`
+    else
+        cmd = `$exe --formula=$text --timeout=$timeout $(spartacus_flags(system))`
+    end
     for o in options
         cmd = `$cmd $o`
     end
     showmodel && (cmd = `$cmd --showModel`)
 
     t0 = time_ns()
-    out = read(cmd, String)
+    out = try
+        read(cmd, String)
+    finally
+        isnothing(tmp) || rm(tmp; force=true)
+    end
     wall = (time_ns() - t0) / 1e9
 
     field(name) = (m = match(Regex("$(name):\\s*([0-9.]+)"), out);

@@ -2,10 +2,13 @@
 #   1. Spartacus (src/utilities/spartacus.jl: frame options, and the universal
 #      modality for S5) gives the known answer on hand-written formulae that
 #      separate the systems;
-#   2. both model generators produce frames with the right properties
+#   2. every model generator produces frames with the right properties
 #      (reflexive, transitive, serial, symmetric as required): the random
-#      graphs of the first pipeline (`randmodel`) and the trees and one-world
-#      models of pipeline v2 (`tree_model`, `oneworld_models`);
+#      graphs of the first pipeline (`randmodel`), the trees and one-world
+#      models of pipeline v2 (`tree_model`, `oneworld_models`), and the grid's
+#      bitset random graphs and cluster trees (`graph_model`,
+#      `cluster_tree_model`); `graph_model` also matches `randmodel` in mean
+#      size and in the share of models where every world sees every world;
 #   3. no generated model is a false witness: whenever a generated model
 #      satisfies a random formula (bitset checker), Spartacus finds the formula
 #      satisfiable in that system; the bitset checker also agrees with the
@@ -68,13 +71,25 @@ function check_main()
              end for _ in 1:300]
         BG = [BitsetModel(m, AP5) for m in G]
         BT = [tree_model(rng, 5, system; depths=1:4, maxworlds=64, maxbranch=6) for _ in 1:300]
+        BN = [graph_model(rng, 5, system) for _ in 1:300]
+        BC = [cluster_tree_model(rng, 5, system) for _ in 1:300]
         OW = oneworld_models(5, system)
-        bad = count(b -> !frame_ok(b, system), vcat(BG, BT, OW))
+        bad = count(b -> !frame_ok(b, system), vcat(BG, BT, BN, BC, OW))
+        # graph_model against randmodel, on 3000 models each
+        allsee(b) = all(w -> b.succ[w] == (b.n == 64 ? typemax(UInt64) : (UInt64(1) << b.n) - 1), 1:b.n)
+        ref = [begin
+                   n = rand(rng, 1:15); e = rand(rng, (n - 1):(n * (n - 1)))
+                   BitsetModel(randmodel(rng, n, e, AP5, [⊤, ⊥], system; enforce_reachability=true, reachable_from=1), AP5)
+               end for _ in 1:3000]
+        new = [graph_model(rng, 5, system) for _ in 1:3000]
+        dn = abs(mean(b.n for b in ref) - mean(b.n for b in new))
+        da = 100 * abs(mean(allsee.(ref)) - mean(allsee.(new)))
+        (dn < 0.5 && da < 4) || fail("$(system): graph_model differs from randmodel (worlds by $(dn), all-see-all by $(da) points)")
         bad == 0 || fail("$(system): $(bad) generated models violate the frame conditions")
         # 3. witnesses and checkers
         F = [randformula(rng, rand(rng, 1:8), AP5, CONN; maxmodaldepth=4, mode=:exactheight, basecase=leaf)
              for _ in 1:400]
-        M = vcat(BG, BT, OW)
+        M = vcat(BG, BT, BN, BC, OW)
         witnessed = Int[]
         disagree = 0
         for (i, φ) in enumerate(F)

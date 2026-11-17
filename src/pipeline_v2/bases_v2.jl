@@ -1,7 +1,10 @@
 # Pipeline v2, stage 1: the pool of one system and its representation bases.
 #
-# The pool has --pool 3-CNF formulae (common_v2.jl, `cnf_formula`) and
-# --pool models: the 2^N one-world models plus tree models (`tree_model`). It
+# The pool has --pool formulae (common_v2.jl, `pool_formulae`: 3-CNF with
+# --family cnf, the random formulae of the --classes with --family random) and
+# --pool models: the 2^N one-world models plus models from `pool_model`
+# (--modelgen trees: `tree_model`; --modelgen mixed: half random graphs, half
+# cluster trees). It
 # is model checked once with the bitset checker and saved to <outdir>/pool_<S>.jls
 # (reused if present and built with the same settings). For every sigma the
 # formulae and models are isolated as in the first pipeline (alternate
@@ -39,6 +42,30 @@ function parse_bases_v2_commandline()
         arg_type = Float64
         nargs = '+'
         default = [0.0, 0.5]
+        "--family"
+        help = "Pool formulae: cnf (random modal 3-CNF) or random (random formulae of the --classes)."
+        arg_type = String
+        default = "cnf"
+        "--classes"
+        help = "Random formulae (--family random): classes H:D, exact height in H-band+1..H, modal depth <= D."
+        arg_type = String
+        nargs = '+'
+        default = ["10:5", "20:10", "25:20"]
+        "--band"
+        arg_type = Int
+        default = 3
+        "--modelgen"
+        help = "Pool models: trees (pipeline v2) or mixed (half random graphs, half cluster trees)."
+        arg_type = String
+        default = "trees"
+        "--graphworlds"
+        help = "Maximum worlds of the random graphs (--modelgen mixed)."
+        arg_type = Int
+        default = 15
+        "--clusterq"
+        help = "Probability that a tree node is a cluster (--modelgen mixed)."
+        arg_type = Float64
+        default = 0.3
         "--treedepths"
         help = "Depths of the tree models."
         arg_type = Int
@@ -77,9 +104,16 @@ function bases_v2_main()
     AP = v2_alphabet(N)
     mkpath(a["outdir"])
 
-    settings = Dict{String,Any}(k => a[k] for k in
-        ("system", "pool", "letters", "ratios", "depths", "pprops", "treedepths",
-         "maxworlds", "maxbranch", "rng"))
+    keys_v2 = ("system", "pool", "letters", "ratios", "depths", "pprops", "treedepths",
+               "maxworlds", "maxbranch", "rng")
+    settings = Dict{String,Any}(k => a[k] for k in keys_v2)
+    # the grid's settings enter only when they differ from pipeline v2, so the
+    # pools of earlier v2 runs are still recognised and reused
+    if a["family"] != "cnf" || a["modelgen"] != "trees"
+        for k in ("family", "classes", "band", "modelgen", "graphworlds", "clusterq")
+            settings[k] = a[k]
+        end
+    end
     poolpath = joinpath(a["outdir"], "pool_$(system).jls")
 
     if isfile(poolpath) && deserialize(poolpath)["settings"] == settings
@@ -87,10 +121,9 @@ function bases_v2_main()
         println("[$(timestamp())] loaded the checked pool $(poolpath)")
     else
         rng = Xoshiro(a["rng"])
-        F = [cnf_formula(rng, AP, a["ratios"], a["depths"], a["pprops"]) for _ in 1:a["pool"]]
+        F = pool_formulae(rng, AP, settings, a["pool"])
         ow = oneworld_models(N, system)
-        M = vcat(ow, [tree_model(rng, N, system; depths=a["treedepths"], maxworlds=a["maxworlds"],
-                                 maxbranch=a["maxbranch"]) for _ in 1:(a["pool"] - length(ow))])
+        M = vcat(ow, [pool_model(rng, N, system, settings) for _ in 1:(a["pool"] - length(ow))])
         println("[$(timestamp())] model checking $(length(F)) x $(length(M)) on $(nthreads()) threads")
         t = @elapsed A = check_matrix(F, M, AP; verbose=true)
         @printf("[%s] checked the pool in %.1fs (density %.3f)\n", timestamp(), t, mean(A))

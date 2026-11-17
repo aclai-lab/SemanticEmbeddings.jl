@@ -295,6 +295,71 @@ function cached_ground_truth(path, pairs, system; timeout=60)
     return sat, eqv, ent
 end
 
+"""
+    spartacus_ground_truth_timed(pairs, system; timeout=60)
+
+The answers of `spartacus_ground_truth` (satisfiability of φ1, equivalence
+and entailment of (φ1, φ2), `nothing` on timeout) together with the cost of
+each of the three Spartacus calls: `internal` (Spartacus's own clock, 1 ms
+resolution) and `wall` (the whole call, program start-up included), as
+3 x n matrices (rows: satisfiability, equivalence, entailment). Equivalence and
+entailment are validity checks, decided as the unsatisfiability of
+¬(φ1 ↔ φ2) and ¬(φ1 → φ2).
+"""
+function spartacus_ground_truth_timed(pairs, system::Symbol; timeout::Int=60)
+    n = length(pairs)
+    sat = Vector{Union{Nothing,Bool}}(undef, n)
+    eqv = Vector{Union{Nothing,Bool}}(undef, n)
+    ent = Vector{Union{Nothing,Bool}}(undef, n)
+    internal = zeros(3, n)
+    wall = zeros(3, n)
+    done = Atomic{Int}(0)
+    step = max(1, n ÷ 20)
+    valid(r) = isnothing(r) ? nothing : !r
+    @threads :greedy for i in 1:n
+        φ1, φ2 = pairs[i]
+        r1 = spartacus_stats(φ1; system, timeout)
+        r2 = spartacus_stats(¬(∧(→(φ1, φ2), →(φ2, φ1))); system, timeout)
+        r3 = spartacus_stats(¬(→(φ1, φ2)); system, timeout)
+        sat[i] = r1.answer
+        eqv[i] = valid(r2.answer)
+        ent[i] = valid(r3.answer)
+        for (k, r) in enumerate((r1, r2, r3))
+            internal[k, i] = isnothing(r.answer) ? Float64(timeout) : r.internal
+            wall[k, i] = r.wall
+        end
+        c = atomic_add!(done, 1) + 1
+        if c % step == 0
+            println("  Spartacus: $(c)/$(n) pairs")
+            flush(stdout)
+        end
+    end
+    return (; sat, eqv, ent, internal, wall)
+end
+
+"""
+Load the timed ground truth checkpoint at `path` if it was computed on exactly
+these formulae for this system; otherwise compute it and write the checkpoint.
+"""
+function cached_ground_truth_timed(path, pairs, system; timeout=60)
+    fingerprint = [(syntaxstring(φ1), syntaxstring(φ2)) for (φ1, φ2) in pairs]
+    if isfile(path)
+        cache = deserialize(path)
+        if cache["fingerprint"] == fingerprint && cache["system"] == system
+            println("Loaded the timed Spartacus ground truth from $(path)")
+            return cache["gt"]
+        end
+        error("The ground truth checkpoint $(path) was computed on different formulae or for a " *
+              "different system; move it away to recompute.")
+    end
+    gt = spartacus_ground_truth_timed(pairs, system; timeout=timeout)
+    mkpath(dirname(path))
+    serialize(path * ".partial", Dict{String,Any}("system" => system, "fingerprint" => fingerprint, "gt" => gt))
+    mv(path * ".partial", path; force=true)
+    println("Saved the timed Spartacus ground truth to $(path)")
+    return gt
+end
+
 # Errors
 
 """
