@@ -340,17 +340,35 @@ end
 """
 Load the timed ground truth checkpoint at `path` if it was computed on exactly
 these formulae for this system; otherwise compute it and write the checkpoint.
+
+The checkpoint identifies the formulae by one hash per pair (3-CNF formulae of
+modal depth 3 are tens of kilobytes each, so storing the formulae themselves
+made checkpoints of hundreds of megabytes); checkpoints written with the full
+formula strings are still recognised. A checkpoint that cannot be read is
+renamed to `<path>.unreadable` with a warning, and the ground truth is
+computed again.
 """
 function cached_ground_truth_timed(path, pairs, system; timeout=60)
-    fingerprint = [(syntaxstring(φ1), syntaxstring(φ2)) for (φ1, φ2) in pairs]
+    pairhash((s1, s2)) = hash(s2, hash(s1))
+    fingerprint = [pairhash((syntaxstring(φ1), syntaxstring(φ2))) for (φ1, φ2) in pairs]
     if isfile(path)
-        cache = deserialize(path)
-        if cache["fingerprint"] == fingerprint && cache["system"] == system
-            println("Loaded the timed Spartacus ground truth from $(path)")
-            return cache["gt"]
+        cache = try
+            deserialize(path)
+        catch e
+            @warn "the ground truth checkpoint $(path) cannot be read; it is moved to $(path).unreadable and recomputed" exception = e
+            mv(path, path * ".unreadable"; force=true)
+            nothing
         end
-        error("The ground truth checkpoint $(path) was computed on different formulae or for a " *
-              "different system; move it away to recompute.")
+        if !isnothing(cache)
+            stored = cache["fingerprint"]
+            stored = eltype(stored) <: Tuple ? [pairhash(x) for x in stored] : stored
+            if stored == fingerprint && cache["system"] == system
+                println("Loaded the timed Spartacus ground truth from $(path)")
+                return cache["gt"]
+            end
+            error("The ground truth checkpoint $(path) was computed on different formulae or for a " *
+                  "different system; move it away to recompute.")
+        end
     end
     gt = spartacus_ground_truth_timed(pairs, system; timeout=timeout)
     mkpath(dirname(path))
