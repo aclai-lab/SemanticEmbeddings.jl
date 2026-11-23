@@ -46,6 +46,8 @@ const COLORS = Dict(:K => :royalblue, :K4 => :darkorange, :T => :forestgreen, :S
 
 fmt_sigma(σ) = rstrip(rstrip(@sprintf("%.3f", σ), '0'), '.')
 speedup(r) = r.spartacus_net / max(r.race_net, 1e-9)
+"Pairs the times are summed over: those Spartacus solved (internal clock), or all pairs."
+solvedpairs(r) = hasproperty(r, :solved) ? r.solved : r.pairs
 
 function class_key(label)
     m = match(r"^ratio_([\d.]+)$", label)
@@ -138,7 +140,8 @@ struct Grid
     sigmas::Vector{Float64}
 end
 
-function load_grid(run, categories)
+function load_grid(run, categories; clock="net")
+    prefix = clock == "internal" ? "race_int_" : "race_"
     errors, race = [], []
     ps = Dict{String,Any}()
     classes = Dict{String,Vector{String}}()
@@ -153,7 +156,7 @@ function load_grid(run, categories)
                 for r in d["rows"]
                     push!(errors, (; r..., cat))
                 end
-            elseif startswith(f, "race_") && endswith(f, ".jls")
+            elseif startswith(f, prefix) && endswith(f, ".jls") && (clock == "internal" || !startswith(f, "race_int_"))
                 d = deserialize(joinpath(dir, f))
                 for r in d["rows"]
                     push!(race, (; r..., cat))
@@ -257,7 +260,7 @@ function stats_table(io, g, cat, c, systems)
     ns = length(g.sigmas)
     println(io, "\\begin{tabular}{l|rrr|rrr|rrr|" * repeat("r", ns) * "}")
     println(io, "\\toprule")
-    println(io, "& \\multicolumn{3}{c|}{Positive pairs (\\%)} & \\multicolumn{3}{c|}{Spartacus, ms per pair} & " *
+    println(io, "& \\multicolumn{3}{c|}{Positive pairs (\\%)} & \\multicolumn{3}{c|}{Spartacus, ms per solved pair} & " *
                 "\\multicolumn{3}{c|}{Spartacus timeouts} & \\multicolumn{$ns}{c}{Base models after separation} \\\\")
     println(io, "Logic & Sat. & Equiv. & Ent. & Sat. & Equiv. & Ent. & Sat. & Equiv. & Ent. & " *
                 join(["\$\\sigma = $(fmt_sigma(σ))\$" for σ in g.sigmas], " & ") * " \\\\")
@@ -266,7 +269,7 @@ function stats_table(io, g, cat, c, systems)
         cells = String[]
         rs = [first(race_rows(g, cat, c, sys, q, "base", g.sizes[1]; σ=g.sigmas[1])) for q in QUESTIONS]
         append!(cells, [@sprintf("%.1f", 100 * r.positives / r.pairs) for r in rs])
-        append!(cells, [@sprintf("%.1f", 1000 * r.spartacus_net / r.pairs) for r in rs])
+        append!(cells, [@sprintf("%.1f", 1000 * r.spartacus_net / solvedpairs(r)) for r in rs])
         append!(cells, [string(r.timeouts) for r in rs])
         for σ in g.sigmas
             r = err_row(g, cat, c, sys, QUESTIONS[1], g.sizes[1], σ)
@@ -381,11 +384,11 @@ function detail_tables(io, g, cat, c, sys; alpha)
                 sb = meanspeed(rb)
                 push!(sp, cell(fmt_speed(sb), race_class(sb, sr)))
                 push!(ce, @sprintf("%.1f", meancert(rb)))
-                push!(tm, isempty(rb) ? "--" : @sprintf("%.2f", 1000 * rb[1].race_net / rb[1].pairs))
+                push!(tm, isempty(rb) ? "--" : @sprintf("%.2f", 1000 * rb[1].race_net / solvedpairs(rb[1])))
             end
             push!(sp, "\\textit{" * fmt_speed(sr) * "}")
             push!(ce, "\\textit{" * @sprintf("%.1f", meancert(rv)) * "}")
-            push!(tm, isempty(rv) ? "--" : "\\textit{" * @sprintf("%.2f", 1000 * mean(r.race_net for r in rv) / rv[1].pairs) * "}")
+            push!(tm, isempty(rv) ? "--" : "\\textit{" * @sprintf("%.2f", 1000 * mean(r.race_net for r in rv) / solvedpairs(rv[1])) * "}")
         end
         println(io, "$(QSHORT[q]) & speedup & " * join(sp, " & ") * " \\\\")
         println(io, " & certified \\% & " * join(ce, " & ") * " \\\\")
@@ -504,6 +507,45 @@ function settings_box(io, g, cat, c; sys=nothing)
     println(io, "\\end{settingsbox}")
 end
 
+"Spartacus's timeouts per class, logic and question, and how many of them each set certifies."
+function timeouts_page(io, g, cat)
+    any(r -> r.cat == cat && hasproperty(r, :timeouts_certified), g.race) || return
+    nmax = maximum(g.sizes)
+    k = length(g.sigmas) + 2
+    println(io, "\\clearpage\\subsection*{$(cat), Spartacus's timeouts}")
+    println(io, "\\addcontentsline{toc}{subsection}{Timeouts}")
+    println(io, "\\noindent Pairs on which Spartacus gave no answer within 60\\,s (\\emph{Sp.}), and how many of them the " *
+                "model sets settle anyway at \$n = $(nmax)\$: the base at each \$\\sigma\$ and \$R\$ (mean of the 5 random sets). " *
+                "A set settles a timed-out pair when one of its models is a certificate: a model of \$\\varphi_1\$ " *
+                "(satisfiable), a model where \$\\varphi_1\$ and \$\\varphi_2\$ differ (not equivalent), a model of " *
+                "\$\\varphi_1\\wedge\\neg\\varphi_2\$ (not entailed); the answer is then certain, found in microseconds. " *
+                "These pairs are left out of every time and speedup in this report.\\par\\smallskip")
+    println(io, "\\noindent\\centerline{\\adjustbox{max width=\\linewidth, max totalheight=0.8\\textheight}{%")
+    println(io, "\\begin{tabular}{ll" * repeat("|" * repeat("r", k), 3) * "}")
+    println(io, "\\toprule")
+    println(io, "& & " * join(["\\multicolumn{$k}{c}{$(q)}" for q in QUESTIONS], " & ") * " \\\\")
+    println(io, "Class & Logic & " * join([join(vcat(["Sp."], fmt_sigma.(g.sigmas), ["\$R\$"]), " & ") for _ in QUESTIONS], " & ") * " \\\\")
+    for c in g.classes[cat]
+        println(io, "\\midrule")
+        first = true
+        for sys in g.systems[cat]
+            cells = String[]
+            for q in QUESTIONS
+                rb = [race_rows(g, cat, c, sys, q, "base", nmax; σ) for σ in g.sigmas]
+                rv = race_rows(g, cat, c, sys, q, "random", nmax)
+                t = isempty(rv) ? 0 : rv[1].timeouts
+                push!(cells, t == 0 ? "0" : "\\textbf{$(t)}")
+                append!(cells, [isempty(v) ? "--" : string(v[1].timeouts_certified) for v in rb])
+                push!(cells, isempty(rv) ? "--" : "\\textit{" * @sprintf("%.1f", mean(r.timeouts_certified for r in rv)) * "}")
+            end
+            println(io, (first ? class_title(cat, c) : "") * " & $(SYSTEM_TEX[sys]) & " * join(cells, " & ") * " \\\\")
+            first = false
+        end
+    end
+    println(io, "\\bottomrule\n\\end{tabular}}}\\par")
+    println(io, "\\gridnote{$(cat)}{timeouts}{all}")
+end
+
 function write_body(out, g; alpha, sigma)
     io = IOBuffer()
     println(io, "% generated by src/pipeline_v2/grid_report.jl; needs booktabs, xcolor[table], graphicx, adjustbox and the")
@@ -527,6 +569,7 @@ function write_body(out, g; alpha, sigma)
             println(io, "\\noindent{\\footnotesize $(LEGEND)\\quad $(verdict(rows, alpha))}\\par")
             println(io, "\\gridnote{$(cat)}{overview}{$(lowercase(q))}")
         end
+        timeouts_page(io, g, cat)
         println(io, "\\clearpage\\subsection{Classes}")
         for (k, c) in enumerate(g.classes[cat])
             k == 1 || println(io, "\\clearpage")
@@ -598,12 +641,16 @@ function report_main()
         help = "Sigma of the base drawn in the class figures."
         arg_type = Float64
         default = 0.8
+        "--clock"
+        help = "Spartacus time: internal (its own Total time, race_int_ files, timeouts left out) or net (wall minus start-up)."
+        arg_type = String
+        default = "internal"
         "--out"
         arg_type = String
         required = true
     end
     a = parse_args(s)
-    g = load_grid(a["run"], a["categories"])
+    g = load_grid(a["run"], a["categories"]; clock=a["clock"])
     out = a["out"]
     mkpath(joinpath(out, "fig"))
     mkpath(joinpath(out, "csv"))
@@ -614,6 +661,13 @@ function report_main()
         art = joinpath(a["run"], cat, "article")
         for f in ("race.csv", "giant_errors.csv")
             isfile(joinpath(art, f)) && cp(joinpath(art, f), joinpath(out, "csv", "$(cat)_$(f)"); force=true)
+        end
+        if a["clock"] == "internal"
+            tab = joinpath(a["run"], cat, "tables")
+            for f in readdir(tab)
+                startswith(f, "race_int_") && endswith(f, ".csv") &&
+                    cp(joinpath(tab, f), joinpath(out, "csv", "$(cat)_$(f)"); force=true)
+            end
         end
         for c in g.classes[cat]
             el = joinpath(art, c, "errors_long.csv")
