@@ -59,6 +59,10 @@ function parse_repair_commandline()
         "--starts"
         arg_type = Int
         default = 10
+        "--strategy"
+        help = "mgsat: blind edits anywhere, keep the best (Model GSAT); mwalksat: repair one violated clause at a time (Model WalkSAT)."
+        arg_type = String
+        default = "mgsat"
         "--startmode"
         help = "base: start from the base models that satisfy the most clauses; random: from --starts fresh models of the pool's generator, best first (the control)."
         arg_type = String
@@ -176,6 +180,134 @@ function repair_search(rng, cs::ClauseSet, full::BitsetFormula, starts, system, 
     return false, elapsed()
 end
 
+# -- MWalkSAT: repair one violated clause at a time ----------------------------------
+
+"A literal of a modal 3-CNF: p, ¬p, □C, ¬□C (C a clause, as a vector of literals)."
+struct ModalLit
+    kind::Symbol            # :pos :neg :box :negbox
+    letter::Int
+    sub::Vector{ModalLit}
+end
+
+function parse_literal(ψ, letter_of)
+    ψ isa Atom && return ModalLit(:pos, letter_of[ψ], ModalLit[])
+    tok = token(ψ)
+    c = first(children(ψ))
+    if tok == NEGATION
+        c isa Atom && return ModalLit(:neg, letter_of[c], ModalLit[])
+        token(c) == BOX && return ModalLit(:negbox, 0, parse_clause(first(children(c)), letter_of))
+    elseif tok == BOX
+        return ModalLit(:box, 0, parse_clause(c, letter_of))
+    end
+    error("not a modal 3-CNF literal: $(syntaxstring(ψ))")
+end
+parse_clause(C, letter_of) = [parse_literal(l, letter_of) for l in disjuncts(C)]
+
+"Worlds of `m` where the literal (clause) holds, as a mask."
+function lit_worlds(l::ModalLit, m::BitsetModel)
+    full = m.n == 64 ? typemax(UInt64) : (UInt64(1) << m.n) - 1
+    l.kind == :pos && return m.atoms[l.letter]
+    l.kind == :neg && return ~m.atoms[l.letter] & full
+    x = clause_worlds(l.sub, m)
+    r = UInt64(0)
+    for w in 1:m.n
+        (m.succ[w] & ~x & full) == 0 && (r |= bit(w))
+    end
+    return l.kind == :box ? r : (~r & full)
+end
+clause_worlds(C::Vector{ModalLit}, m::BitsetModel) = reduce(|, (lit_worlds(l, m) for l in C); init=UInt64(0))
+
+function setletter!(s::GraphState, a::Int, w::Int, value::Bool)
+    s.atoms[a] = value ? (s.atoms[a] | bit(w)) : (s.atoms[a] & ~bit(w))
+end
+
+"Edit `s` so that the literal holds at world w (randomised, may fail; the caller scores the result)."
+function make_true!(rng, s::GraphState, l::ModalLit, w::Int, system, N, maxworlds)
+    if l.kind == :pos
+        setletter!(s, l.letter, w, true)
+    elseif l.kind == :neg
+        setletter!(s, l.letter, w, false)
+    elseif l.kind == :box
+        m = asmodel(s, system)
+        x = clause_worlds(l.sub, m)
+        for v in 1:m.n
+            ((m.succ[w] & bit(v)) != 0 && (x & bit(v)) == 0) || continue
+            if (s.raw[w] & bit(v)) != 0 && v != w && rand(rng) < 0.5
+                s.raw[w] &= ~bit(v)
+            else
+                make_true!(rng, s, rand(rng, l.sub), v, system, N, maxworlds)
+            end
+        end
+    else # :negbox, a successor where every literal of the clause is false
+        m = asmodel(s, system)
+        succs = [v for v in 1:m.n if (m.succ[w] & bit(v)) != 0]
+        if (isempty(succs) || rand(rng) < 0.5) && s.n < maxworlds
+            s.n += 1
+            push!(s.raw, UInt64(0))
+            s.raw[w] |= bit(s.n)
+            for a in 1:N
+                setletter!(s, a, s.n, rand(rng, Bool))
+            end
+            v = s.n
+        elseif isempty(succs)
+            return s
+        else
+            v = rand(rng, succs)
+        end
+        for lit in l.sub
+            make_false!(rng, s, lit, v, system, N, maxworlds)
+        end
+    end
+    return s
+end
+
+function make_false!(rng, s::GraphState, l::ModalLit, w::Int, system, N, maxworlds)
+    l.kind == :pos && return setletter!(s, l.letter, w, false)
+    l.kind == :neg && return setletter!(s, l.letter, w, true)
+    dual = ModalLit(l.kind == :box ? :negbox : :box, 0, l.sub)
+    return make_true!(rng, s, dual, w, system, N, maxworlds)
+end
+
+"MWalkSAT: pick a violated clause, try to make each of its literals true at the root, keep the best."
+function walk_search(rng, cs::ClauseSet, lits::Vector{Vector{ModalLit}}, full::BitsetFormula, starts, system, N, a, budget)
+    t0 = time_ns()
+    elapsed() = (time_ns() - t0) / 1e9
+    L = length(cs)
+    stack = Vector{UInt64}(undef, full.depth)
+    k = 0
+    while elapsed() < budget
+        k += 1
+        s = GraphState(starts[mod1(k, length(starts))])
+        m = asmodel(s, system)
+        score = nsat(cs, m)
+        stale = 0
+        while elapsed() < budget
+            if score == L && bitset_check(full, m, stack)
+                return true, elapsed()
+            end
+            viol = unsat_clauses(cs, m)
+            isempty(viol) && break
+            c = rand(rng, viol)
+            cands = []
+            for lit in lits[c], _ in 1:2
+                t = make_true!(rng, copy(s), lit, 1, system, N, a["maxworlds"])
+                tm = asmodel(t, system)
+                push!(cands, (t, tm, nsat(cs, tm)))
+            end
+            if rand(rng) < a["noise"]
+                t, tm, sc = rand(rng, cands)
+            else
+                bestsc = maximum(x[3] for x in cands)
+                t, tm, sc = rand(rng, [x for x in cands if x[3] == bestsc])
+            end
+            stale = sc > score ? 0 : stale + 1
+            s, m, score = t, tm, sc
+            stale >= a["restart"] && break
+        end
+    end
+    return false, elapsed()
+end
+
 function repair_main()
     a = parse_repair_commandline()
     system = a["system"]
@@ -196,6 +328,7 @@ function repair_main()
     pool = nothing; GC.gc()
     println("[$(timestamp())] $(system): base of $(length(base)) models"); flush(stdout)
     budgets = sort(a["budgets"])
+    letter_of = Dict(p => i for (i, p) in enumerate(AP))
     mkpath(dirname(a["out"]))
     summary = []
     open(a["out"] * "_formulae.csv", "w") do io
@@ -226,7 +359,10 @@ function repair_main()
                             [pool_model(Xoshiro(500_000 + i), N, system, ps) for _ in 1:a["starts"]]
                     order = sortperm([nsat(cs, m) for m in cands]; rev=true)
                     starts = cands[order[1:min(a["starts"], length(order))]]
-                    f, t = repair_search(Xoshiro(1000 + i), cs, BitsetFormula(F1[i], AP), starts, system, N, a,
+                    f, t = a["strategy"] == "mwalksat" ?
+                           walk_search(Xoshiro(1000 + i), cs, [parse_clause(C, letter_of) for C in cnf_clauses(F1[i])],
+                                       BitsetFormula(F1[i], AP), starts, system, N, a, maximum(budgets)) :
+                           repair_search(Xoshiro(1000 + i), cs, BitsetFormula(F1[i], AP), starts, system, N, a,
                                          maximum(budgets))
                     found[k] = f; secs[k] = t
                 end
@@ -245,7 +381,7 @@ function repair_main()
                         sp_tot += sp
                         race_tot += ok[k] ? min(sp, scan + secs[k]) : sp
                     end
-                    push!(summary, (; system, class=label, kind, startmode=a["startmode"], budget=β, total=length(set), sampled=length(chosen),
+                    push!(summary, (; system, class=label, kind, strategy=a["strategy"], startmode=a["startmode"], budget=β, total=length(set), sampled=length(chosen),
                                     repaired_share=share, left_estimate=round(Int, length(set) * (1 - share)),
                                     satisfiable=count(==(true), gt.sat), speedup=sp_tot / race_tot))
                 end
