@@ -347,12 +347,13 @@ function perturbations(a, cat, models, ps, io, csvio)
         end
         panels = []
         for (j, sys) in enumerate(a["systems"])
-            xs = string.(B)
-            p = boxplot(xs, sims[sys]; legend=false, outliers=true, markersize=1.5, fillalpha=0.5, color=:steelblue,
+            # numeric positions keep bin 10 after bin 9 (string labels sort as text)
+            p = boxplot(B, sims[sys]; legend=false, outliers=true, markersize=1.5, fillalpha=0.5, color=:steelblue,
+                        xticks=(bins, string.(bins)),
                         title=string(sys), ylims=(-0.02, 1.02), xlabel=cat == "A" ? "bin (depth 2i-1, 2i)" : "modal depth k",
                         ylabel=j == 1 ? "cosine similarity" : "", titlefontsize=11, guidefontsize=9, tickfontsize=8)
             means = [mean(sims[sys][B .== bi]) for bi in bins if any(==(bi), B)]
-            plot!(p, string.([bi for bi in bins if any(==(bi), B)]), means; color=:firebrick, linewidth=1.5, marker=:circle,
+            plot!(p, [bi for bi in bins if any(==(bi), B)], means; color=:firebrick, linewidth=1.5, marker=:circle,
                   markersize=3)
             push!(panels, p)
         end

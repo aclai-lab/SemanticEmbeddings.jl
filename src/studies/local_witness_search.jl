@@ -351,4 +351,5 @@ function ls_main()
     return nothing
 end
 
-ls_main()
+# other probes include this file for its search functions: set LS_NO_MAIN before including
+isdefined(Main, :LS_NO_MAIN) || ls_main()
