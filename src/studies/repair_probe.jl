@@ -60,9 +60,13 @@ function parse_repair_commandline()
         arg_type = Int
         default = 10
         "--strategy"
-        help = "mgsat: blind edits anywhere, keep the best (Model GSAT); mwalksat: repair one violated clause at a time (Model WalkSAT)."
+        help = "mgsat: blind edits anywhere, keep the best (Model GSAT); mwalksat: repair one violated clause at a time (Model WalkSAT); mmix: each step is a MWalkSAT step with probability --mixq, otherwise a MGSAT step."
         arg_type = String
         default = "mgsat"
+        "--mixq"
+        help = "mmix: probability that a step is focused (MWalkSAT) rather than blind (MGSAT)."
+        arg_type = Float64
+        default = 0.7
         "--startmode"
         help = "base: start from the base models that satisfy the most clauses; random: from --starts fresh models of the pool's generator, best first (the control)."
         arg_type = String
@@ -308,6 +312,84 @@ function walk_search(rng, cs::ClauseSet, lits::Vector{Vector{ModalLit}}, full::B
     return false, elapsed()
 end
 
+"MMix: each step focused (MWalkSAT) with probability mixq, otherwise blind (MGSAT)."
+function mix_search(rng, cs::ClauseSet, lits::Vector{Vector{ModalLit}}, full::BitsetFormula, starts, system, N, a, budget)
+    t0 = time_ns()
+    elapsed() = (time_ns() - t0) / 1e9
+    L = length(cs)
+    stack = Vector{UInt64}(undef, full.depth)
+    k = 0
+    while elapsed() < budget
+        k += 1
+        s = GraphState(starts[mod1(k, length(starts))])
+        m = asmodel(s, system)
+        score = nsat(cs, m)
+        stale = 0
+        while elapsed() < budget
+            if score == L && bitset_check(full, m, stack)
+                return true, elapsed()
+            end
+            cands = []
+            if rand(rng) < a["mixq"]
+                viol = unsat_clauses(cs, m)
+                isempty(viol) && break
+                for lit in lits[rand(rng, viol)], _ in 1:2
+                    t = make_true!(rng, copy(s), lit, 1, system, N, a["maxworlds"])
+                    tm = asmodel(t, system)
+                    push!(cands, (t, tm, nsat(cs, tm)))
+                end
+            else
+                for _ in 1:a["candidates"]
+                    t = random_edit(rng, s, N, a["maxworlds"])
+                    isnothing(t) && continue
+                    tm = asmodel(t, system)
+                    push!(cands, (t, tm, nsat(cs, tm)))
+                end
+            end
+            isempty(cands) && break
+            if rand(rng) < a["noise"]
+                t, tm, sc = rand(rng, cands)
+            else
+                bestsc = maximum(x[3] for x in cands)
+                t, tm, sc = rand(rng, [x for x in cands if x[3] == bestsc])
+            end
+            stale = sc > score ? 0 : stale + 1
+            s, m, score = t, tm, sc
+            stale >= a["restart"] && break
+        end
+    end
+    return false, elapsed()
+end
+
+"""
+Satisfiability of the formulae `F` by Spartacus (its own clock, timeouts as
+`nothing`), in the shape of the timed ground truth (`sat`, `internal[1, i]`),
+checkpointed at `path`.
+"""
+function cached_sat_ground_truth(path, F, system; timeout=60)
+    if isfile(path)
+        c = deserialize(path)
+        c["n"] == length(F) && c["system"] == system && return c["gt"]
+        error("$(path) was computed for other formulae; move it away to recompute")
+    end
+    n = length(F)
+    sat = Vector{Union{Nothing,Bool}}(undef, n)
+    internal = zeros(1, n)
+    done = Threads.Atomic{Int}(0)
+    Threads.@threads :greedy for i in 1:n
+        r = spartacus_stats(F[i]; system, timeout)
+        sat[i] = r.answer
+        internal[1, i] = isnothing(r.answer) ? Float64(timeout) : r.internal
+        c = Threads.atomic_add!(done, 1) + 1
+        c % max(1, n ÷ 10) == 0 && (println("  Spartacus: $(c)/$(n) formulae"); flush(stdout))
+    end
+    gt = (; sat, internal)
+    mkpath(dirname(path))
+    serialize(path * ".partial", Dict("system" => system, "n" => n, "gt" => gt))
+    mv(path * ".partial", path; force=true)
+    return gt
+end
+
 function repair_main()
     a = parse_repair_commandline()
     system = a["system"]
@@ -340,7 +422,11 @@ function repair_main()
             tag = "depths_$(join(ps["depths"], "-"))_pprops_$(join(ps["pprops"], "-"))"
             gtpath = joinpath(a["gtcachedir"], "gtt_v2_system_$(system)_N_$(N)_$(label)_$(tag)_" *
                                                "n_$(a["nformulae"])_t_$(a["timeout"])_rng_$(a["rng"]).jls")
-            gt = cached_ground_truth_timed(gtpath, pairs, system; timeout=a["timeout"])
+            # the grid's ground truth when it exists (L/N 2..16); for new levels only the
+            # satisfiability of φ1 is needed, so only that is asked of Spartacus
+            gt = isfile(gtpath) ? cached_ground_truth_timed(gtpath, pairs, system; timeout=a["timeout"]) :
+                 cached_sat_ground_truth(replace(gtpath, "gtt_v2_" => "gts_v2_"), [p[1] for p in pairs], system;
+                                         timeout=a["timeout"])
             F1 = [p[1] for p in pairs]
             T, tcheck = check_matrix_timed(F1, base, AP)
             covered = vec(any(T; dims=2))
@@ -359,7 +445,10 @@ function repair_main()
                             [pool_model(Xoshiro(500_000 + i), N, system, ps) for _ in 1:a["starts"]]
                     order = sortperm([nsat(cs, m) for m in cands]; rev=true)
                     starts = cands[order[1:min(a["starts"], length(order))]]
-                    f, t = a["strategy"] == "mwalksat" ?
+                    f, t = a["strategy"] == "mmix" ?
+                           mix_search(Xoshiro(1000 + i), cs, [parse_clause(C, letter_of) for C in cnf_clauses(F1[i])],
+                                      BitsetFormula(F1[i], AP), starts, system, N, a, maximum(budgets)) :
+                           a["strategy"] == "mwalksat" ?
                            walk_search(Xoshiro(1000 + i), cs, [parse_clause(C, letter_of) for C in cnf_clauses(F1[i])],
                                        BitsetFormula(F1[i], AP), starts, system, N, a, maximum(budgets)) :
                            repair_search(Xoshiro(1000 + i), cs, BitsetFormula(F1[i], AP), starts, system, N, a,
