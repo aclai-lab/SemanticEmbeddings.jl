@@ -58,6 +58,10 @@ function parse_bases_v2_commandline()
         help = "Pool models: trees (pipeline v2) or mixed (half random graphs, half cluster trees)."
         arg_type = String
         default = "trees"
+        "--witnessfile"
+        help = "Store of Spartacus witnesses (src/pipeline_v2/witnesses_v2.jl), for --modelgen witnesses (category C)."
+        arg_type = String
+        default = ""
         "--graphworlds"
         help = "Maximum worlds of the random graphs (--modelgen mixed)."
         arg_type = Int
@@ -113,6 +117,7 @@ function bases_v2_main()
         for k in ("family", "classes", "band", "modelgen", "graphworlds", "clusterq")
             settings[k] = a[k]
         end
+        a["modelgen"] == "witnesses" && (settings["witnessfile"] = a["witnessfile"])
     end
     poolpath = joinpath(a["outdir"], "pool_$(system).jls")
 
@@ -123,7 +128,15 @@ function bases_v2_main()
         rng = Xoshiro(a["rng"])
         F = pool_formulae(rng, AP, settings, a["pool"])
         ow = oneworld_models(N, system)
-        M = vcat(ow, [pool_model(rng, N, system, settings) for _ in 1:(a["pool"] - length(ow))])
+        M = if a["modelgen"] == "witnesses"
+            # category C: distinct witnesses, drawn without replacement from the store
+            store = witness_store(a["witnessfile"], system)
+            need = a["pool"] - length(ow)
+            length(store) >= need || error("the witness store has $(length(store)) models, the pool needs $(need)")
+            vcat(ow, store[randperm(rng, length(store))[1:need]])
+        else
+            vcat(ow, [pool_model(rng, N, system, settings) for _ in 1:(a["pool"] - length(ow))])
+        end
         println("[$(timestamp())] model checking $(length(F)) x $(length(M)) on $(nthreads()) threads")
         t = @elapsed A = check_matrix(F, M, AP; verbose=true)
         @printf("[%s] checked the pool in %.1fs (density %.3f)\n", timestamp(), t, mean(A))

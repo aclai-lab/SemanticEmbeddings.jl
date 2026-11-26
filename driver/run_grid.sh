@@ -74,6 +74,11 @@ esac
 : "${ERRORS_RNG:=3029}"
 : "${GTCACHEDIR:=data/ground_truth_grid}"
 : "${JULIA:=julia}"
+: "${THREADS:=auto}"            # julia threads of the pool, base and error steps (e.g. 24 to spare the server)
+: "${WITNESSDIR:=data/witnesses}"   # C: stores of Spartacus witnesses, one per logic
+: "${C_WITNESS_COUNT:=36000}"   # C: witnesses per logic (the pool needs POOL - 2^LETTERS distinct ones)
+: "${C_WITNESS_RATIOS:=2 4 8}"  # C: levels L/N of the 3-CNF whose witnesses form the pool
+: "${C_SPTIMEOUT:=5}"           # C: Spartacus timeout (s) when asking for a witness
 
 if [[ -n "${RESUME:-}" ]]; then
     EXP="$RESUME"
@@ -117,12 +122,12 @@ contains "$SIGMAS" "$FIG3_SIGMA" || { echo "FIG3_SIGMA $FIG3_SIGMA is not in SIG
 contains "$SIZES" "$TABLE_SIZE" || { echo "TABLE_SIZE $TABLE_SIZE is not in SIZES='$SIZES'" >&2; exit 1; }
 ((MAXWORLDS <= 64)) || { echo "MAXWORLDS must be at most 64 (bitset models)" >&2; exit 1; }
 for c in $CATEGORIES; do
-    [[ "$c" == A || "$c" == B ]] || { echo "unknown category '$c' (use A and/or B)" >&2; exit 1; }
+    [[ "$c" == A || "$c" == B || "$c" == C ]] || { echo "unknown category '$c' (use A, B and/or C)" >&2; exit 1; }
 done
 
 # test class labels, as errors_v2.jl names its files
 classes_of() {
-    if [[ "$1" == A ]]; then
+    if [[ "$1" == A || "$1" == C ]]; then
         for hd in $A_CLASSES; do echo "H${hd%%:*}_D${hd##*:}"; done
     else
         for r in $B_RATIOS; do printf 'ratio_%.1f\n' "$r"; done
@@ -157,6 +162,12 @@ if [[ ! -e "$EXP/parameters.txt" ]]; then
         echo "== A, random formulae"
         echo "classes H:D                  $A_CLASSES (exact height in H-$((A_BAND - 1))..H, modal depth <= D)"
         echo
+        echo "== C, hard models on random formulae"
+        echo "formulae                     as A"
+        echo "models                       witnesses Spartacus builds for satisfiable random 3-CNF (L/N $C_WITNESS_RATIOS,"
+        echo "                             modal depth $B_DEPTHS, pprop $PPROPS; timeout ${C_SPTIMEOUT}s), at most 64 worlds after"
+        echo "                             bisimulation reduction, $C_WITNESS_COUNT per logic in $WITNESSDIR; the pool draws distinct ones"
+        echo
         echo "== B, random modal 3-CNF"
         echo "levels L/N                   $B_RATIOS (N = $LETTERS letters, 3 literals per clause)"
         echo "modal depth                  $B_DEPTHS"
@@ -171,7 +182,7 @@ base_of() { echo "$EXP/$1/bases/base_$2_sigma_$3.jls"; }
 last_sigma="${SIGMAS##* }"
 
 for c in $CATEGORIES; do
-    if [[ "$c" == A ]]; then
+    if [[ "$c" == A || "$c" == C ]]; then
         family=(--family random --classes $A_CLASSES --band "$A_BAND")
         tests=(--testclasses $A_CLASSES)
         xlabel="Height / modal depth"
@@ -182,13 +193,31 @@ for c in $CATEGORIES; do
     fi
     last_class="$(classes_of "$c" | tail -n 1)"
 
+    # 0. category C: the stores of Spartacus witnesses that replace the model generator
+    if [[ "$c" == C ]]; then
+        mkdir -p "$WITNESSDIR"
+        for s in $SYSTEMS; do
+            # shellcheck disable=SC2086
+            run_step "witnesses_${s}" "$WITNESSDIR/witnesses_${s}.done" bash -c \
+                "'$JULIA' --project=. -t '$THREADS' src/pipeline_v2/witnesses_v2.jl --system '$s' --letters '$LETTERS' \
+                 --count '$C_WITNESS_COUNT' --ratios $C_WITNESS_RATIOS --depths $B_DEPTHS --pprops $PPROPS \
+                 --sptimeout '$C_SPTIMEOUT' --out '$WITNESSDIR/witnesses_${s}.jls' && touch '$WITNESSDIR/witnesses_${s}.done'"
+        done
+    fi
+
     # 1. pool and bases
     for s in $SYSTEMS; do
+        if [[ "$c" == C ]]; then
+            mg=(--modelgen witnesses --witnessfile "$WITNESSDIR/witnesses_${s}.jls")
+        else
+            mg=(--modelgen "$MODELGEN")
+        fi
         # shellcheck disable=SC2086
         run_step "bases_${c}_${s}" "$(base_of "$c" "$s" "$last_sigma")" \
-            "$JULIA" --project=. -t auto src/pipeline_v2/bases_v2.jl \
+            "$JULIA" --project=. -t "$THREADS" src/pipeline_v2/bases_v2.jl \
             --system "$s" --pool "$POOL" --letters "$LETTERS" "${family[@]}" \
-            --modelgen "$MODELGEN" --graphworlds "$GRAPHWORLDS" --clusterq "$CLUSTERQ" \
+            "${mg[@]}" \
+            --graphworlds "$GRAPHWORLDS" --clusterq "$CLUSTERQ" \
             --treedepths $TREEDEPTHS --maxworlds "$MAXWORLDS" --maxbranch "$MAXBRANCH" \
             --sigmas $SIGMAS --simmeasure "$SIMMEASURE" --rng "$POOL_RNG" --outdir "$EXP/$c/bases"
     done
@@ -199,7 +228,7 @@ for c in $CATEGORIES; do
         for sig in $SIGMAS; do bases+=("$(base_of "$c" "$s" "$sig")"); done
         # shellcheck disable=SC2086
         run_step "errors_${c}_${s}" "$EXP/$c/tables/race_${s}_${last_class}.jls" \
-            "$JULIA" --project=. -t auto src/pipeline_v2/errors_v2.jl \
+            "$JULIA" --project=. -t "$THREADS" src/pipeline_v2/errors_v2.jl \
             --system "$s" --bases "${bases[@]}" "${tests[@]}" --sizes $SIZES \
             --oneworld "$ONEWORLD" --randreps "$RANDREPS" --nformulae "$NFORMULAE" \
             --timeout "$TIMEOUT" --gtcachedir "$GTCACHEDIR" --rng "$ERRORS_RNG" --outdir "$EXP/$c/tables"

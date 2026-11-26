@@ -342,8 +342,23 @@ One model from the generator of the pool settings `ps`: `modelgen` = `trees`
 `mixed` (half `graph_model` with `graphworlds` worlds at most, half
 `cluster_tree_model` with `treedepths`, `maxbranch`, `clusterq`).
 """
+# The models of each witness store (src/pipeline_v2/witnesses_v2.jl), read once per file.
+const WITNESS_STORES = Dict{String,Vector{BitsetModel}}()
+function witness_store(path::AbstractString, system::Symbol)
+    get!(WITNESS_STORES, path) do
+        d = deserialize(path)
+        d["system"] == system || error("$(path) holds witnesses for $(d["system"]), not $(system)")
+        d["models"]
+    end
+end
+
 function pool_model(rng, N::Int, system::Symbol, ps)
     gen = Symbol(get(ps, "modelgen", "trees"))
+    if gen == :witnesses
+        # category C: a model drawn uniformly from the store of Spartacus witnesses
+        store = witness_store(ps["witnessfile"], system)
+        return store[rand(rng, eachindex(store))]
+    end
     if gen == :trees
         return tree_model(rng, N, system; depths=ps["treedepths"], maxworlds=ps["maxworlds"],
                           maxbranch=ps["maxbranch"])
@@ -352,7 +367,7 @@ function pool_model(rng, N::Int, system::Symbol, ps)
                cluster_tree_model(rng, N, system; depths=ps["treedepths"], maxbranch=ps["maxbranch"],
                                   q=get(ps, "clusterq", 0.3), maxworlds=ps["maxworlds"])
     end
-    throw(ArgumentError("modelgen must be trees or mixed, got $(gen)"))
+    throw(ArgumentError("modelgen must be trees, mixed or witnesses, got $(gen)"))
 end
 
 const RANDOM_CONNECTIVES = Vector{Connective}([∧, ∨, →, ¬, ◊, □])

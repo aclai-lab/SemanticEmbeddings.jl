@@ -68,7 +68,7 @@ function parse_repair_commandline()
         arg_type = Float64
         default = 0.7
         "--startmode"
-        help = "base: start from the base models that satisfy the most clauses; random: from --starts fresh models of the pool's generator, best first (the control)."
+        help = "base: start from the base models that satisfy the most clauses; randompool: the same from a random set of as many models from the pool's generator (the grid's R); random: from --starts fresh random models, best first."
         arg_type = String
         default = "base"
         "--candidates"
@@ -409,6 +409,12 @@ function repair_main()
     base = pool["M"][idx]
     pool = nothing; GC.gc()
     println("[$(timestamp())] $(system): base of $(length(base)) models"); flush(stdout)
+    # randompool: the grid's first random set R of the same size, from the pool's generator
+    randpool = BitsetModel[]
+    if a["startmode"] == "randompool"
+        rr = Xoshiro(a["rng"] + 1000)
+        randpool = [pool_model(rr, N, system, ps) for _ in 1:length(base)]
+    end
     budgets = sort(a["budgets"])
     letter_of = Dict(p => i for (i, p) in enumerate(AP))
     mkpath(dirname(a["out"]))
@@ -433,7 +439,7 @@ function repair_main()
             errors = findall(i -> gt.sat[i] === true && !covered[i], eachindex(F1))
             opened = findall(i -> isnothing(gt.sat[i]) && !covered[i], eachindex(F1))
             srng = Xoshiro(17 + round(Int, r))
-            nscan = a["startmode"] == "base" ? length(base) : a["starts"]
+            nscan = a["startmode"] in ("base", "randompool") ? length(base) : a["starts"]
             for (kind, set) in (("error", errors), ("timeout", opened))
                 isempty(set) && continue
                 chosen = length(set) <= a["sample"] ? set : sort(shuffle(srng, set)[1:a["sample"]])
@@ -441,7 +447,7 @@ function repair_main()
                 Threads.@threads :dynamic for k in eachindex(chosen)
                     i = chosen[k]
                     cs = ClauseSet(F1[i], AP)
-                    cands = a["startmode"] == "base" ? base :
+                    cands = a["startmode"] == "base" ? base : a["startmode"] == "randompool" ? randpool :
                             [pool_model(Xoshiro(500_000 + i), N, system, ps) for _ in 1:a["starts"]]
                     order = sortperm([nsat(cs, m) for m in cands]; rev=true)
                     starts = cands[order[1:min(a["starts"], length(order))]]
