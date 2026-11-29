@@ -8,7 +8,7 @@
 # Two all-zero vectors (both formulae false in every model) count as
 # similarity 1, one all-zero vector as 0.
 #
-# Examples (category A, small random formulae of height --exheight, modal depth
+# Examples (categories A and C, which share their formulae; small random formulae of height --exheight, modal depth
 # --exdepth; category B, 3-CNF of the smallest level): for a random φ1, three
 # companions, each rewritten by --rewrites random equivalence-preserving rules
 # (¬¬X, ◊X ↔ ¬□¬X, □X ↔ ¬◊¬X, X→Y ↔ ¬X∨Y, De Morgan), as φ2 in Table 2:
@@ -243,13 +243,13 @@ end
 # -- examples --------------------------------------------------------------------
 
 function examples(a, cat, models, ps, io, csvio)
-    rng = Xoshiro(a["rng"] + (cat == "A" ? 1 : 2))
+    rng = Xoshiro(a["rng"] + (cat in ("A", "C") ? 1 : 2))
     N = ps["letters"]
     AP = v2_alphabet(N)
     letters = [syntaxstring(x) for x in AP]
     rows = []
     for _ in 1:a["examples"]
-        φ = cat == "A" ? random_formula(rng, AP, a["exheight"], a["exdepth"]; band=1) :
+        φ = cat in ("A", "C") ? random_formula(rng, AP, a["exheight"], a["exdepth"]; band=1) :
             cnf_formula(rng, AP, [minimum(ps["ratios"])], [1], [0.0])
         f1 = fromsole(φ)
         leaves = [p for (p, _, _, n) in nodes_with_depths(f1) if n.op == :atom]
@@ -265,7 +265,7 @@ function examples(a, cat, models, ps, io, csvio)
     F2 = [tosole(r.f2) for r in rows]
     sims = Dict(sys => similarities(F1, F2, models[sys], AP) for sys in a["systems"])
 
-    title = cat == "A" ? "random formulae of height $(a["exheight"]), modal depth at most $(a["exdepth"])" :
+    title = cat in ("A", "C") ? "random formulae of height $(a["exheight"]), modal depth at most $(a["exdepth"])" :
             "3-CNF with \$L/N = $(round(Int, minimum(ps["ratios"])))\$, modal depth 1, \$p = 0\$"
     nsys = length(a["systems"])
     println(io, "\\clearpage\\subsection*{Category $(cat): examples}")
@@ -305,7 +305,7 @@ function perturbations(a, cat, models, ps, io, csvio)
     classes = family == :cnf ? Any[r for r in ps["ratios"]] : Any[c for c in parse_classes(ps["classes"])]
     println(io, "\\clearpage\\subsection*{Category $(cat): similarity after one perturbation}")
     println(io, "\\addcontentsline{toc}{subsection}{Category $(cat): perturbations}")
-    if cat == "A"
+    if cat in ("A", "C")
         println(io, "\\noindent As Figure~6 of the paper: for $(a["perbin"]) test formulae \$\\varphi_1\$ of the class " *
                     "per bin, \$\\varphi_2\$ is \$\\varphi_1\$ with one node replaced (a letter by another letter, a unary " *
                     "connective by another unary, a binary by another binary). In bin \$i\$ the node is at depth \$2i-1\$ " *
@@ -321,7 +321,7 @@ function perturbations(a, cat, models, ps, io, csvio)
     for c in classes
         label = class_label(c)
         rng = Xoshiro(a["rng"] + 7 + (c isa Tuple ? 100 * c[1] + c[2] : round(Int, 100 * c)))
-        bins = cat == "A" ? collect(1:(c[1] ÷ 2)) : collect(0:maximum(ps["depths"]))
+        bins = cat in ("A", "C") ? collect(1:(c[1] ÷ 2)) : collect(0:maximum(ps["depths"]))
         F1, F2, B = [], [], Int[]
         for bi in bins
             made = 0
@@ -330,7 +330,7 @@ function perturbations(a, cat, models, ps, io, csvio)
                 tries += 1
                 φ = test_formula(rng, AP, ps, c)
                 f = fromsole(φ)
-                cands = if cat == "A"
+                cands = if cat in ("A", "C")
                     [p for (p, d, _, n) in nodes_with_depths(f) if d in (2bi - 1, 2bi) && mutable_node(n)]
                 else
                     [p for (p, _, md, n) in nodes_with_depths(f) if md == bi && mutable_node(n) && n.op != :and]
@@ -350,7 +350,7 @@ function perturbations(a, cat, models, ps, io, csvio)
             # numeric positions keep bin 10 after bin 9 (string labels sort as text)
             p = boxplot(B, sims[sys]; legend=false, outliers=true, markersize=1.5, fillalpha=0.5, color=:steelblue,
                         xticks=(bins, string.(bins)),
-                        title=string(sys), ylims=(-0.02, 1.02), xlabel=cat == "A" ? "bin (depth 2i-1, 2i)" : "modal depth k",
+                        title=string(sys), ylims=(-0.02, 1.02), xlabel=cat in ("A", "C") ? "bin (depth 2i-1, 2i)" : "modal depth k",
                         ylabel=j == 1 ? "cosine similarity" : "", titlefontsize=11, guidefontsize=9, tickfontsize=8)
             means = [mean(sims[sys][B .== bi]) for bi in bins if any(==(bi), B)]
             plot!(p, [bi for bi in bins if any(==(bi), B)], means; color=:firebrick, linewidth=1.5, marker=:circle,
@@ -360,7 +360,7 @@ function perturbations(a, cat, models, ps, io, csvio)
         figname = "sim_$(cat)_$(label).pdf"
         savefig(plot(panels...; layout=(2, 3), size=(1200, 620), left_margin=4Plots.mm, bottom_margin=4Plots.mm),
                 joinpath(a["out"], "fig", figname))
-        title = cat == "A" ? "\$H = $(c[1])\$, \$D = $(c[2])\$" : "\$L/N = $(round(Int, c))\$"
+        title = cat in ("A", "C") ? "\$H = $(c[1])\$, \$D = $(c[2])\$" : "\$L/N = $(round(Int, c))\$"
         println(io, "\\par\\medskip\\noindent\\textbf{$(title).}\\par\\noindent\\includegraphics[width=\\linewidth,height=0.4\\textheight,keepaspectratio]{\\GRID/fig/$(figname)}\\par")
         println("[$(timestamp())] $(cat), $(label): perturbation figure ($(length(B)) pairs)")
         flush(stdout)
