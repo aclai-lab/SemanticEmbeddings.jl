@@ -443,7 +443,7 @@ function repair_main()
             for (kind, set) in (("error", errors), ("timeout", opened))
                 isempty(set) && continue
                 chosen = length(set) <= a["sample"] ? set : sort(shuffle(srng, set)[1:a["sample"]])
-                found = falses(length(chosen)); secs = zeros(length(chosen))
+                found = fill(false, length(chosen)); secs = zeros(length(chosen))  # Vector{Bool}: a BitVector is not safe to write from threads
                 Threads.@threads :dynamic for k in eachindex(chosen)
                     i = chosen[k]
                     cs = ClauseSet(F1[i], AP)
@@ -496,4 +496,5 @@ function repair_main()
     println("saved $(a["out"])_formulae.csv and $(a["out"])_summary.csv")
 end
 
-repair_main()
+# other probes include this file for its search functions: set REPAIR_NO_MAIN before including
+isdefined(Main, :REPAIR_NO_MAIN) || repair_main()
