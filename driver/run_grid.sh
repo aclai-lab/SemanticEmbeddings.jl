@@ -7,7 +7,10 @@
 #      classes H:D (exact height in H-band+1..H, modal depth <= D); one pool
 #      mixing the classes, tests per class;
 #   B  random modal 3-CNF: N letters, modal depth in B_DEPTHS, p in PPROPS per
-#      formula; one pool mixing the levels B_RATIOS, tests per level.
+#      formula; one pool mixing the levels B_RATIOS, tests per level;
+#   C  the formulae of A on hard models: the pool's models are Spartacus
+#      witnesses of satisfiable 3-CNF (src/pipeline_v2/witnesses_v2.jl);
+#   D  the formulae of B on the same witness models as C.
 #
 # Per category and logic: pool and bases (src/pipeline_v2/bases_v2.jl), then
 # errors against Spartacus with the random baseline and the race against
@@ -15,7 +18,7 @@
 # figures per class (src/pipeline/assemble.jl), the giant error tables
 # (src/pipeline_v2/giant_table.jl), and the race tables and figures
 # (src/pipeline_v2/race_report.jl). Everything goes to
-# experiments/<timestamp>_<label>/{A,B}/{bases,tables,article}, with
+# experiments/<timestamp>_<label>/{A,B,C,D}/{bases,tables,article}, with
 # parameters.txt, ARTIFACTS.txt, timings.txt and logs/.
 #
 #   bash driver/run_grid.sh [smoke|full] [label]
@@ -122,7 +125,7 @@ contains "$SIGMAS" "$FIG3_SIGMA" || { echo "FIG3_SIGMA $FIG3_SIGMA is not in SIG
 contains "$SIZES" "$TABLE_SIZE" || { echo "TABLE_SIZE $TABLE_SIZE is not in SIZES='$SIZES'" >&2; exit 1; }
 ((MAXWORLDS <= 64)) || { echo "MAXWORLDS must be at most 64 (bitset models)" >&2; exit 1; }
 for c in $CATEGORIES; do
-    [[ "$c" == A || "$c" == B || "$c" == C ]] || { echo "unknown category '$c' (use A, B and/or C)" >&2; exit 1; }
+    [[ "$c" == A || "$c" == B || "$c" == C || "$c" == D ]] || { echo "unknown category '$c' (use A, B, C and/or D)" >&2; exit 1; }
 done
 
 # test class labels, as errors_v2.jl names its files
@@ -173,6 +176,10 @@ if [[ ! -e "$EXP/parameters.txt" ]]; then
         echo "modal depth                  $B_DEPTHS"
         echo "pprop                        $PPROPS"
         echo
+        echo "== D, hard models on random modal 3-CNF"
+        echo "formulae                     as B"
+        echo "models                       as C (the same witness stores)"
+        echo
     } >"$EXP/parameters.txt"
 fi
 echo "Run at $(date '+%Y-%m-%d %H:%M:%S %Z'): git commit $(git rev-parse HEAD 2>/dev/null || echo unknown), $(git status --porcelain 2>/dev/null | wc -l) modified/untracked paths" >>"$EXP/parameters.txt"
@@ -193,8 +200,8 @@ for c in $CATEGORIES; do
     fi
     last_class="$(classes_of "$c" | tail -n 1)"
 
-    # 0. category C: the stores of Spartacus witnesses that replace the model generator
-    if [[ "$c" == C ]]; then
+    # 0. categories C and D: the stores of Spartacus witnesses that replace the model generator
+    if [[ "$c" == C || "$c" == D ]]; then
         mkdir -p "$WITNESSDIR"
         for s in $SYSTEMS; do
             # shellcheck disable=SC2086
@@ -207,7 +214,7 @@ for c in $CATEGORIES; do
 
     # 1. pool and bases
     for s in $SYSTEMS; do
-        if [[ "$c" == C ]]; then
+        if [[ "$c" == C || "$c" == D ]]; then
             mg=(--modelgen witnesses --witnessfile "$WITNESSDIR/witnesses_${s}.jls")
         else
             mg=(--modelgen "$MODELGEN")

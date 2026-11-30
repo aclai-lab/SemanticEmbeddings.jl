@@ -5,7 +5,8 @@
 #   2. the similarity examples and perturbation experiment
 #      (src/studies/similarity_probe.jl -> <out>).
 # Needs the run's bases and data/ground_truth_grid (no new Spartacus call).
-# One job at a time, with THREADS threads each (default 16).
+# One job at a time, with THREADS threads each (default 16). CATEGORIES picks the
+# categories of the race, SIM_CATEGORIES those of the similarity section (default the same).
 #
 # THREADS=16 bash driver/run_report_extras.sh experiments/2026-11-17_21-06-00_grid experiments/2026-11-17_21-06-00_grid/report_extras
 set -u
@@ -14,6 +15,8 @@ OUT=${2:?usage: run_report_extras.sh <run> <out>}
 THREADS=${THREADS:-16}
 SYSTEMS=${SYSTEMS:-"K K4 T S4 D D4"}
 CATEGORIES=${CATEGORIES:-"A B"}
+# the similarity section is written whole, so it may need more categories than the race
+SIM_CATEGORIES=${SIM_CATEGORIES:-$CATEGORIES}
 mkdir -p "$OUT/logs"
 
 for cat in $CATEGORIES; do
@@ -31,6 +34,6 @@ for cat in $CATEGORIES; do
 done
 
 echo "[$(date '+%F %T')] similarity"
-julia --project=. -t "$THREADS" src/studies/similarity_probe.jl --run "$RUN" --categories $CATEGORIES \
+julia --project=. -t "$THREADS" src/studies/similarity_probe.jl --run "$RUN" --categories $SIM_CATEGORIES \
     --systems $SYSTEMS --out "$OUT" > "$OUT/logs/similarity.log" 2>&1 || echo "FAILED similarity (see $OUT/logs/similarity.log)"
 echo "[$(date '+%F %T')] all done"
