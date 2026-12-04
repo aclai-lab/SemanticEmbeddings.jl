@@ -70,8 +70,8 @@ randomly chosen ones are modal operators alternating between □ and ◊
 (the first one is chosen at random); the other positions are non-modal
 operators sampled from `operators` according to `opweights`. Whenever a
 spine operator is binary, the spine continues in a random child, while the
-other child is generated with SoleLogics' `randformula` (with `mode=:maxheight`
-and the remaining height and modal depth), so the height of the whole formula
+other child is generated with SoleLogics' `randformula` (with `mode=:exactheight`,
+an exact height drawn uniformly up to the remaining one, and the remaining modal depth), so the height of the whole formula
 is exactly `height`.
 
 If `polarity=true`, the alternation is guaranteed w.r.t. the polarity of the
@@ -138,16 +138,16 @@ function randalternatingformula(
         end
     end
 
-    # a subtree hanging from the spine, of height at most h
+    # a subtree hanging from the spine, of exact height drawn uniformly in 0:h
     side = (h, md) -> randformula(
         rng,
-        h,
+        rand(rng, 0:h),
         alphabet,
         operators;
         maxmodaldepth=md,
         opweights=weights,
         basecase=basecase,
-        mode=:maxheight,
+        mode=:exactheight,
     )
 
     # pos: current position on the spine

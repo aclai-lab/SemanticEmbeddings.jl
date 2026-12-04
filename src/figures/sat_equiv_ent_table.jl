@@ -241,23 +241,27 @@ for systemid in eachindex(systems)
     rng = rngs[systemid]
 
     for _ in 1:nformulae
+        # exact height drawn uniformly in 1:max_height (mode=:maxheight made half of
+        # the formulae a single symbol)
         φ1 = randformula(
             rng,
-            max_height,
+            rand(rng, 1:max_height),
             AP,
             connectives;
             maxmodaldepth=max_modal_height,
-            mode=:maxheight,
+            mode=:exactheight,
             basecase=aotpicker,
         )
 
+        # exact height drawn uniformly in 1:max_height (mode=:maxheight made half of
+        # the formulae a single symbol)
         φ2 = randformula(
             rng,
-            max_height,
+            rand(rng, 1:max_height),
             AP,
             connectives;
             maxmodaldepth=max_modal_height,
-            mode=:maxheight,
+            mode=:exactheight,
             basecase=aotpicker,
         )
 

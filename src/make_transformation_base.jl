@@ -106,12 +106,19 @@ function _redundant_rows(
     # don't say victory yet: now, two models (cols in A) might be closer 
     # because of the new formula (row) in A
     cols = [A[1:k, i] for i in 1:(k - 1)]
+    cols_before = [A[1:(k - 1), i] for i in 1:(k - 1)]
 
     for i in 1:(k - 1)
         for j in (i + 1):(k - 1)
-            if σ_measure(cols[i], cols[j]) >= σ_threshold
-                # the new generated row is unfortunate:
-                # it brings two models closer
+            # the new generated row is unfortunate only if it is the one that
+            # brings two models closer; a pair that was already too close (kept
+            # after an early stop) must not reject every later formula
+            if σ_measure(cols[i], cols[j]) >= σ_threshold &&
+                σ_measure(cols_before[i], cols_before[j]) < σ_threshold
+                # the similarity is too high now 
+                # but it was low before, so the responsible of this changing 
+                # is k; in other words, if the cols were already too similar,
+                # don't mind them
                 return k
             end
         end
@@ -140,10 +147,13 @@ function _redundant_cols(
 
     # don't say victory yet: see _redundant_rows
     rows = [A[i, 1:k] for i in 1:(k - 1)]
+    rows_before = [A[i, 1:(k - 1)] for i in 1:(k - 1)]
 
     for i in 1:(k - 1)
         for j in (i + 1):(k - 1)
-            if σ_measure(rows[i], rows[j]) >= σ_threshold
+            # as in _redundant_rows
+            if σ_measure(rows[i], rows[j]) >= σ_threshold &&
+                σ_measure(rows_before[i], rows_before[j]) < σ_threshold
                 return k
             end
         end
