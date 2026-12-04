@@ -8,34 +8,28 @@
 # julia src/utilities/merge_tables.jl
 #
 # The merged table is printed and saved as
-# results/tables/sat_eqv_ent_table_aggregated_<timestamp>.tex
+# results/tables/sat_eqv_ent_table_aggregated_<timestamp>.tex (the tabular, to
+# \input in the article), together with
+# results/tables/sat_eqv_ent_table_aggregated_<timestamp>_landscape.tex, a
+# complete document that prints the table on one landscape A4 page (compiled to
+# PDF when pdflatex is available).
+#
+# In every row and section, each cell is compared with the random base R (the
+# last column of the section): green when it has fewer errors than R, red when it
+# has more, white when it ties. The tables hold totals only, so there is no
+# significance test here.
+#
+# If `tablenames` is left empty, the newest table of every size is taken among
+# the tables with the same columns (thresholds and measures) as the newest one.
 #
 # Every input table must have the same sections and the same column labels.
 
 using Dates
 
-tablenames = [
-    # put your tables here, for example:
-    # "sat_eqv_ent_table_v2_10_29_14_54_10_size_16_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-
-    "sat_eqv_ent_table_v2_10_29_14_54_00_size_8_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    "sat_eqv_ent_table_v2_10_29_14_54_10_size_16_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    "sat_eqv_ent_table_v2_10_29_14_54_30_size_32_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    "sat_eqv_ent_table_v2_10_29_14_55_03_size_64_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    "sat_eqv_ent_table_v2_10_29_14_56_02_size_128_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_14_57_02_size_192_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    "sat_eqv_ent_table_v2_10_29_14_58_10_size_256_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_14_59_18_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_00_15_size_384_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_01_12_size_448_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    "sat_eqv_ent_table_v2_10_29_15_02_06_size_512_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_03_04_size_576_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_03_55_size_640_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_04_24_size_704_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_06_13_size_832_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_07_13_size_896_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    # "sat_eqv_ent_table_v2_10_29_15_07_48_size_960_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
-    "sat_eqv_ent_table_v2_10_29_15_08_25_size_1024_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
+tablenames = String[
+    # put your tables here (looked up in results/tables), for example:
+    # "sat_eqv_ent_table_v2_10_29_14_54_00_size_8_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_R_cosine_cosine_cosine_cosine_cosine_cosine.tex",
+    # or leave it empty to take the newest table of every size
 ]
 
 TABLES_PATH = joinpath("results", "tables")
@@ -93,6 +87,31 @@ function readtable(file)
     return sections, String.(labels), rows
 end
 
+# the number in a cell, which may be wrapped as \multicolumn{1}{c|}{<n>}
+cellvalue(cell) = parse(Int, match(r"(\d+)\}?\s*$", strip(cell))[1])
+
+function colourcell(cell, colour)
+    m = match(r"^(\\multicolumn\{1\}\{[^}]*\}\{)(.*)\}$", strip(cell))
+    isnothing(m) && return "\\cellcolor{$(colour)}" * strip(cell)
+    return m[1] * "\\cellcolor{$(colour)}" * m[2] * "}"
+end
+
+# colour the cells of a row (system name excluded) against R, section by section
+function compare_with_random(cells, sections)
+    out = copy(cells)
+    start = 1
+    for (_, n) in sections
+        r = cellvalue(cells[start + n - 1])
+        for j in start:(start + n - 2)
+            v = cellvalue(cells[j])
+            v < r && (out[j] = colourcell(cells[j], "betterR"))
+            v > r && (out[j] = colourcell(cells[j], "worseR"))
+        end
+        start += n
+    end
+    return out
+end
+
 function mergetables(files)
     tables = [readtable(f) for f in files]
     sections, labels, _ = tables[1]
@@ -139,7 +158,7 @@ function mergetables(files)
             push!(
                 lines,
                 "& " *
-                join(row, " & ") *
+                join(vcat(row[1:1], compare_with_random(row[2:end], sections)), " & ") *
                 (i == length(rows) ? " \\\\ \\hline" : " \\\\"),
             )
         end
@@ -151,9 +170,24 @@ function mergetables(files)
     return join(lines, "\n")
 end
 
-isempty(tablenames) && error("put the tables to merge in `tablenames`")
+# the newest table of every size, among those with the columns of the newest table
+function newest_tables()
+    files = filter(f -> occursin(r"^sat_eqv_ent_table_v2_.*_size_\d+_.*\.tex$", f), readdir(TABLES_PATH))
+    isempty(files) && error("no table in $(TABLES_PATH): put the tables to merge in `tablenames`")
+    stamp(f) = match(r"^sat_eqv_ent_table_v2_(\d\d_\d\d_\d\d_\d\d_\d\d)_", f)[1]
+    columns(f) = match(r"_system_[^_]+_(.*)\.tex$", f)[1]
+    newest = argmax(stamp, files)
+    same = filter(f -> columns(f) == columns(newest), files)
+    bysize = Dict{Int,String}()
+    for f in same
+        n = parse(Int, tablesize(f))
+        (!haskey(bysize, n) || stamp(f) > stamp(bysize[n])) && (bysize[n] = f)
+    end
+    return [joinpath(TABLES_PATH, bysize[n]) for n in sort(collect(keys(bysize)))]
+end
 
-files = resolve.(tablenames)
+files = isempty(tablenames) ? newest_tables() : resolve.(tablenames)
+println("Merging:\n  " * join(basename.(files), "\n  "))
 table = mergetables(files)
 
 println(table)
@@ -167,3 +201,31 @@ open(output, "w") do io
 end
 
 println("\nSaved: $(output)")
+
+# a complete document: the table alone on one landscape A4 page
+landscape = replace(output, r"\.tex$" => "_landscape.tex")
+open(landscape, "w") do io
+    println(io, raw"""\documentclass{article}
+\usepackage[a4paper,landscape,margin=0.8cm]{geometry}
+\usepackage{multirow,graphicx,adjustbox}
+\usepackage[table]{xcolor}
+\definecolor{betterR}{RGB}{214,238,208}
+\definecolor{worseR}{RGB}{250,214,200}
+\pagestyle{empty}
+\begin{document}
+\noindent\centerline{\adjustbox{max width=\linewidth, max totalheight=0.95\textheight}{%""")
+    println(io, table)
+    println(io, raw"""}}\par\smallskip
+\noindent{\footnotesize Errors on the test pairs: satisfiable formulae no model satisfies (Satisfiability), pairs the models wrongly
+call equivalent or entailed (Equivalence, Entailment). Columns: similarity threshold $\sigma$ of the base, and $R$, a random base of
+the same size. \colorbox{betterR}{fewer errors than $R$} \colorbox{worseR}{more errors than $R$} (same row and section; totals only,
+no significance test).}
+\end{document}""")
+end
+println("Saved: $(landscape)")
+if !isnothing(Sys.which("pdflatex"))
+    cd(dirname(landscape)) do
+        run(pipeline(`pdflatex -interaction=nonstopmode $(basename(landscape))`; stdout=devnull))
+    end
+    println("Saved: $(replace(landscape, r"\.tex$" => ".pdf"))")
+end
