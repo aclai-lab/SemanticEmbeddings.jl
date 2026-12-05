@@ -21,75 +21,45 @@ SAVE_PATH = joinpath("results", "errors")
 # each table is shaped as follows:
 # 1st index: system (default order is K, K4, T, S4)
 # 2st index: type of problem (sat=1, equiv=2, entail=3)
-# 3rd index: models (sigma 0.6, 0.7, 0.8, 0.9, 0.95, then 0.99 or R, which is ignored)
+# 3rd index: models (one column per sigma threshold, then the random base R)
 # 4th index: tp, tn, fp, fn
-tablenames = [
-    # put your tables here; similarly to the following
-    # "sat_eqv_ent_table_07_27_16_09_17_size_8_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_09_24_size_16_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_09_42_size_32_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_10_13_size_64_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_11_14_size_128_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_12_07_size_192_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_13_04_size_256_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_13_58_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_14_10_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_14_59_size_384_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_15_44_size_448_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_16_31_size_512_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_17_24_size_576_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_17_59_size_640_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_18_24_size_704_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_20_07_size_832_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_20_51_size_896_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_21_12_size_960_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_07_27_16_21_42_size_1024_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-
-    # "sat_eqv_ent_table_10_29_10_52_52_size_8_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_53_00_size_16_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_53_17_size_32_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_53_39_size_64_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_54_27_size_128_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_55_22_size_192_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_56_14_size_256_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_56_57_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_57_10_size_320_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_57_55_size_384_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_58_41_size_448_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_10_59_25_size_512_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_11_00_09_size_576_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_11_00_51_size_640_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_11_01_22_size_704_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_11_02_58_size_832_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_11_03_43_size_896_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_11_04_04_size_960_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
-    # "sat_eqv_ent_table_10_29_11_04_43_size_1024_nformulae_1000_system_KK4TS4_0.6_0.7_0.8_0.9_0.95_0.99_cosine_cosine_cosine_cosine_cosine_cosine.jls",
+#
+# Put the .jls files to plot (from data/tables) in `tablenames`, or leave it
+# empty to take the newest table of every size among the tables with the same
+# columns (thresholds and measures) as the newest one. The thresholds and the
+# sizes are read from the file names. One row of panels per threshold; in every
+# panel, each logic is a solid line and the random base R of the same size a
+# dashed line of the same colour.
+tablenames = String[
+    # "sat_eqv_ent_table_v2_12_04_..._size_8_nformulae_10000_system_KK4TS4_0.6_..._0.99_R_cosine_..._cosine.jls",
 ]
 
-tables = deserialize.(joinpath.("data", "tables", tablenames))
+TABLES_PATH = joinpath("data", "tables")
 
-# the last column (0.99, or R in the v2 tables) is ignored
-thresholds = [0.60, 0.70, 0.80, 0.90, 0.95] # 0.99
-xs = [
-    8,
-    16,
-    32,
-    64,
-    128,
-    192,
-    256,
-    320,
-    384,
-    448,
-    512,
-    576,
-    640,
-    704,
-    832,
-    896,
-    960,
-    1024,
-]
+stamp(f) = match(r"^sat_eqv_ent_table_v2_(\d\d_\d\d_\d\d_\d\d_\d\d)_", f)[1]
+columns(f) = match(r"_system_[^_]+_(.*)\.jls$", f)[1]
+tablesize(f) = parse(Int, match(r"_size_(\d+)_", f)[1])
+
+function newest_tables()
+    files = filter(f -> occursin(r"^sat_eqv_ent_table_v2_.*_size_\d+_.*_R_.*\.jls$", f), readdir(TABLES_PATH))
+    isempty(files) && error("no table in $(TABLES_PATH): put the tables to plot in `tablenames`")
+    newest = argmax(stamp, files)
+    bysize = Dict{Int,String}()
+    for f in filter(f -> columns(f) == columns(newest), files)
+        n = tablesize(f)
+        (!haskey(bysize, n) || stamp(f) > stamp(bysize[n])) && (bysize[n] = f)
+    end
+    return [bysize[n] for n in sort(collect(keys(bysize)))]
+end
+
+isempty(tablenames) && (tablenames = newest_tables())
+println("Plotting:\n  " * join(tablenames, "\n  "))
+tables = deserialize.(joinpath.(TABLES_PATH, tablenames))
+
+# thresholds from the name: ..._system_KK4TS4_0.6_0.7_..._0.99_R_cosine_...
+thresholds = parse.(Float64, split(match(r"_system_[^_]+_(.*)_R_", tablenames[1])[1], "_"))
+rcolumn = length(thresholds) + 1
+xs = tablesize.(tablenames)
 
 problems = ["Satisfiability", "Equivalence", "Entailment"]
 systems = [:K, :K4, :T, :S4]
@@ -98,18 +68,17 @@ subplots = Any[]
 
 palette = Plots.palette(:tab10)
 
-# These must be changed manually!
-# ylims_dict = Dict("Satisfiability" => (0, 100), "Equivalence" => (0, 100), "Entailment" => (0, 200))
+# the same scale for every panel of a problem, from the largest count shown
+metric(problem) = problem == "Satisfiability" ? 4 : 3
 ylims_dict = Dict(
-    "Satisfiability" => (0, 500),
-    "Equivalence" => (0, 500),
-    "Entailment" => (0, 1500),
+    problem => (0, 1.05 * maximum(t[i, pid, j, metric(problem)] for t in tables for i in eachindex(systems)
+                                  for j in 1:rcolumn)) for (pid, problem) in enumerate(problems)
 )
 
 for (thresholdid, threshold) in enumerate(thresholds)
     for (problemid, problem) in enumerate(problems)
         p = plot(;
-            xlims=(0, 1100),
+            xlims=(0, 1.05 * maximum(xs)),
             ylims=ylims_dict[problem],
             # legend=false,
             legend=:none,
@@ -164,6 +133,13 @@ for (thresholdid, threshold) in enumerate(thresholds)
             )
         end
 
+        # the random base of the same size, one dashed line per logic
+        for (systemid, system) in enumerate(systems)
+            ys = [tables[xid][systemid, problemid, rcolumn, metric(problem)] for xid in eachindex(xs)]
+            plot!(p, xs, ys; label=string(system) * " (R)", color=palette[systemid], linewidth=1.5,
+                  linestyle=:dash)
+        end
+
         push!(subplots, p)
     end
 end
@@ -179,7 +155,7 @@ fig = plot(
     # legend=:top,
     legend=:none,
     legendcolumns=4,
-    size=(1400, 1600),
+    size=(1400, 320 * length(thresholds)),
     # the default is way too high
     bottom_margin=0Plots.mm,
 )

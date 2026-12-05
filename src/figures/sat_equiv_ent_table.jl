@@ -9,6 +9,14 @@
 # most --randmaxworlds worlds each (15 by default, as in
 # driver/make_transformation_bases.sh).
 #
+# Model checking uses the bitset checker (src/utilities/bitset_check.jl, the
+# same answers as the lazy checker, hundreds of times faster); each formula is
+# checked once per base, for the three problems together. Spartacus's answers
+# depend only on the logic and the formula pair, so they are computed once and
+# cached in data/tables/spartacus_cache (run with --spartacusonly first to fill
+# the cache before launching several sizes in parallel). A Spartacus timeout is
+# counted, reported and left out of tp/tn/fp/fn.
+#
 # Example of usage
 # julia --project=. -i -t8 src/figures/sat_equiv_ent_table.jl --size 1100 --subsize 64 --simthresholds 0.60 0.7 0.8 0.9 0.95 --simmeasures cosine cosine cosine cosine cosine --maxmodalheight 10 --maxheight 20 --systems K K4 T S4 --nformulae 1000  --rng 8329
 
@@ -31,6 +39,7 @@ include(joinpath("..", "utilities", "models.jl"))
 include(joinpath("..", "utilities", "similarities.jl"))
 include(joinpath("..", "utilities", "lazy_check.jl"))
 include(joinpath("..", "utilities", "random_transformation_base.jl"))
+include(joinpath("..", "utilities", "bitset_check.jl"))
 
 function parse_commandline()
     settings = ArgParseSettings(; description="Generate a transformation base")
@@ -99,6 +108,15 @@ function parse_commandline()
         help = "Create models instead of loading them from checkpoints."
         arg_type = Bool
         default = false
+
+        "--spartacusonly"
+        help = "Only compute and cache Spartacus's answers for the formulae, then exit."
+        action = :store_true
+
+        "--timeout"
+        help = "Spartacus timeout, in seconds."
+        arg_type = Int
+        default = 60
 
         "--rng"
         help = "RNG Seed."
@@ -269,138 +287,96 @@ for systemid in eachindex(systems)
     end
 end
 
-function _do_sat(φ1, _, truth_values_1, _, system)
-    tp, tn, fp, fn = 0, 0, 0, 0
-
-    result_model = any(x -> x == true, truth_values_1)
-    result_spartacus = ssat(φ1; timeout=60, system=system)
-
-    if result_spartacus
-        if result_model
-            tp += 1
-        else
-            fn += 1
-        end
-    else
-        if result_model
-            fp += 1
-        else
-            tn += 1
-        end
-    end
-
-    return tp, tn, fp, fn
+# Spartacus's answers for one pair: satisfiability of φ1, equivalence and
+# entailment of (φ1, φ2), as `ssat`, `seqv` and `sent` decide them (equivalence:
+# ¬((φ1 → φ2) ∧ (φ2 → φ1)) unsatisfiable; entailment: ¬(φ1 → φ2) unsatisfiable);
+# `nothing` on timeout
+function spartacus_triple(φ1, φ2, system, timeout)
+    sat = ssat(φ1; timeout, system)
+    neq = ssat(¬(∧(→(φ1, φ2), →(φ2, φ1))); timeout, system)
+    nent = ssat(¬(→(φ1, φ2)); timeout, system)
+    return (sat, isnothing(neq) ? nothing : !neq, isnothing(nent) ? nothing : !nent)
 end
 
-function _do_equiv(φ1, φ2, truth_values_1, truth_values_2, system)
-    tp, tn, fp, fn = 0, 0, 0, 0
-
-    result_model = all(x -> x[1] == x[2], zip(truth_values_1, truth_values_2))
-    result_spartacus = seqv(φ1, φ2; system=system)
-
-    if result_spartacus
-        if result_model
-            tp += 1
-        else
-            fn += 1
-        end
-    else
-        if result_model
-            fp += 1
-        else
-            tn += 1
-        end
+# the answers for every pair of a logic, computed once and cached on disk
+# (they do not depend on the base, its size, or the similarity threshold)
+function spartacus_answers(systemid)
+    dir = joinpath("data", "tables", "spartacus_cache")
+    mkpath(dir)
+    file = joinpath(dir, "spartacus_system_$(systems[systemid])_position_$(systemid)_nformulae_$(nformulae)_" *
+                         "height_$(max_height)_modal_$(max_modal_height)_timeout_$(settings["timeout"])_rng_$(SEED).jls")
+    isfile(file) && return deserialize(file)
+    pairs = ALLFORMULAE[systemid]
+    answers = Vector{NTuple{3,Union{Nothing,Bool}}}(undef, length(pairs))
+    @threads :dynamic for k in eachindex(pairs)
+        answers[k] = spartacus_triple(pairs[k]..., systems[systemid], settings["timeout"])
     end
-
-    return tp, tn, fp, fn
+    tmp = file * ".partial.$(getpid())"
+    serialize(tmp, answers)
+    mv(tmp, file; force=true)
+    return answers
 end
 
-function _do_entail(φ1, φ2, truth_values_1, truth_values_2, system)
-    tp, tn, fp, fn = 0, 0, 0, 0
-
-    result_model = all(x -> !x[1] || x[2], zip(truth_values_1, truth_values_2))
-
-    result_spartacus = sent(φ1, φ2; system=system)
-
-    if result_spartacus
-        if result_model
-            tp += 1
-        else
-            fn += 1
-        end
-    else
-        if result_model
-            fp += 1
-        else
-            tn += 1
-        end
+if settings["spartacusonly"]
+    for systemid in eachindex(systems)
+        a = spartacus_answers(systemid)
+        println("$(systems[systemid]): Spartacus answers cached for $(length(a)) pairs, ",
+                "$(count(t -> any(isnothing, t), a)) with a timeout")
     end
-
-    return tp, tn, fp, fn
+    exit()
 end
 
-# groupid * k(trials) * problemid * modelsid
-const total_work = length(systems) * nformulae * 3 * ncolumns
+# what the models say for each problem, from the truth values of φ1 and φ2 on
+# the base: satisfiable, equivalent, entailed
+model_answers(t1, t2) = (any(t1), all(t1 .== t2), all(.!t1 .| t2))
 
-const done = Atomic{Int}(0)
-
-# delta time at which print
-const report_every = max(1, total_work ÷ 100)
-
-function maybe_report_progress()
-    # we add one to `done`; atomic_add returns the old value (we adjust with +1)
-    d = atomic_add!(done, 1) + 1
-    if d % report_every == 0 || d == total_work
-        pct = 100 * d / total_work
-        println("Progress: $(round(pct; digits=2))% ($d/$total_work)")
-        flush(stdout)
-    end
-
-    return nothing
+# one cell of the confusion matrix: the reference answer is Spartacus's
+function confusion(result_spartacus::Bool, result_model::Bool)
+    result_spartacus && result_model && return 1     # tp
+    !result_spartacus && !result_model && return 2   # tn
+    !result_spartacus && result_model && return 3    # fp
+    return 4                                         # fn
 end
 
-PROBLEMS = [_do_sat, _do_equiv, _do_entail]
+println("Computing Spartacus's answers (or loading them from the cache)")
+flush(stdout)
+SPARTACUS = [spartacus_answers(systemid) for systemid in eachindex(systems)]
+
+# timeouts of Spartacus, per system and problem: left out of the table
+timeouts = zeros(Int64, length(systems), 3)
 
 @threads for groupid in eachindex(systems)
-    _system = systems[groupid]
-
-    # local accumulator for a triple of (problemid, modelsid, tp/tn/fp/fn)
+    # each formula is compiled once, each base converted once
+    compiled = [(BitsetFormula(φ1, AP), BitsetFormula(φ2, AP)) for (φ1, φ2) in ALLFORMULAE[groupid]]
     local_acc = zeros(Int64, 3, ncolumns, 4)
 
     for paramsid in 1:ncolumns
-        # each system has its own list of models
-        # groupid: specific system
-        # paramsid: reference to a specific parameterization (or the random base)
-        models = ITH_MODELS[groupid][paramsid]
+        # groupid: specific system; paramsid: a similarity threshold, or the random base
+        models = [BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD) for m in ITH_MODELS[groupid][paramsid]]
 
-        for (φ1, φ2) in ALLFORMULAE[groupid]
+        for (k, (f1, f2)) in enumerate(compiled)
+            stack = Vector{UInt64}(undef, max(f1.depth, f2.depth))
+            t1 = [bitset_check(f1, m, stack) for m in models]
+            t2 = [bitset_check(f2, m, stack) for m in models]
+            answers = model_answers(t1, t2)
             for problemid in 1:3
-                problem = PROBLEMS[problemid]
-
-                truth_values_1 = map(
-                    m -> check(LazyCheckAlgorithm(), φ1, m, ROOT_WORLD),
-                    models,
-                )
-                truth_values_2 = map(
-                    m -> check(LazyCheckAlgorithm(), φ2, m, ROOT_WORLD),
-                    models,
-                )
-
-                tp, tn, fp, fn = problem(
-                    φ1, φ2, truth_values_1, truth_values_2, _system
-                )
-
-                local_acc[problemid, paramsid, 1] += tp
-                local_acc[problemid, paramsid, 2] += tn
-                local_acc[problemid, paramsid, 3] += fp
-                local_acc[problemid, paramsid, 4] += fn
-
-                maybe_report_progress()
+                reference = SPARTACUS[groupid][k][problemid]
+                if isnothing(reference)
+                    paramsid == 1 && (timeouts[groupid, problemid] += 1)
+                else
+                    local_acc[problemid, paramsid, confusion(reference, answers[problemid])] += 1
+                end
             end
         end
     end
 
     results[groupid, :, :, :] .+= local_acc
+end
+
+if any(>(0), timeouts)
+    println("Spartacus timeouts (left out of the table), rows ", join(string.(systems), ", "),
+            ", columns satisfiability, equivalence, entailment:")
+    display(timeouts)
 end
 
 # choose a descriptive name and dump the table
