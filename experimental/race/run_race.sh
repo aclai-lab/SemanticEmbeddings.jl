@@ -12,7 +12,7 @@ THREADS=${THREADS:-24}
 SYSTEMS=${SYSTEMS:-"K K4 T S4"}
 PROBLEMS=${PROBLEMS:-"SAT EQUIV ENTAIL"}
 SIGMAS=${SIGMAS:-"0.6 0.99"}
-SIZES=${SIZES:-"8 16 32 64 128"}
+SIZES=${SIZES:-"32 64 128"}
 MAXHEIGHT=${MAXHEIGHT:-20}
 NFORMULAE=${NFORMULAE:-10000}
 TIMEOUT=${TIMEOUT:-60}
@@ -20,6 +20,7 @@ TIMEOUT=${TIMEOUT:-60}
 # conjunctions of m alternating formulae of height CONJHEIGHT instead of heights
 CONJUNCTS=${CONJUNCTS:-}
 CONJHEIGHT=${CONJHEIGHT:-10}
+# FORCE=1 reruns the configurations already done (Spartacus's answers stay cached)
 
 if [[ -n "$CONJUNCTS" ]]; then
     family=(--conjuncts $CONJUNCTS --conjheight "$CONJHEIGHT")
@@ -38,7 +39,7 @@ for s in $SYSTEMS; do
         for sigma in $SIGMAS; do
             for n in $SIZES; do
                 name="${s}_sigma_${sigma}_size_${n}_${p}${suffix}"
-                if [[ -e "experimental/race/results/${name}.csv" ]] && grep -q "^${last}," "experimental/race/results/${name}.csv"; then
+                if [[ -z "${FORCE:-}" && -e "experimental/race/results/${name}.csv" ]] && grep -q "^${last}," "experimental/race/results/${name}.csv"; then
                     echo "$name: done before, skipped"; continue
                 fi
                 echo "[$(date '+%F %T')] $name"

@@ -71,6 +71,10 @@ function parse_race_commandline()
         arg_type = Int
         nargs = '*'
         default = Int[]
+        "--modaldepth"
+        help = "half: the modal depth of every formula is exactly ⌊h/2⌋ + 1, the alternating modalities of its spine (h its height, or the height of each conjunct); free: up to h, as src/hybrid_check.jl."
+        arg_type = String
+        default = "half"
         "--conjheight"
         help = "Height of each conjunct."
         arg_type = Int
@@ -101,12 +105,15 @@ The pairs of one point, the same for every logic, σ and size: alternating
 formulae of height `x`, or, when `conjheight > 0`, conjunctions of `x`
 alternating formulae of height `conjheight`.
 """
-function formula_pairs(x, n, seed, problem; conjheight=0)
+function formula_pairs(x, n, seed, problem; conjheight=0, modaldepth="half")
     rng = Xoshiro(seed + 1000 * x + (problem == :SAT ? 1 : problem == :EQUIV ? 2 : 3) + (conjheight > 0 ? 500_000 : 0))
     leaves = vcat(AP, [⊤, ⊥])
     leaf = r -> StatsBase.sample(r, leaves, StatsBase.uweights(length(leaves)))
-    alt = h -> randalternatingformula(rng, h, AP, OPERATORS; opweights=StatsBase.uweights(length(OPERATORS)),
-                                      basecase=leaf)
+    # the spine of an alternating formula of height h holds ⌊h/2⌋ + 1 alternating
+    # modalities; with modaldepth = "half" nothing else in the formula is modal
+    md = h -> modaldepth == "half" ? h ÷ 2 + 1 : h
+    alt = h -> randalternatingformula(rng, h, AP, OPERATORS; maxmodaldepth=md(h),
+                                      opweights=StatsBase.uweights(length(OPERATORS)), basecase=leaf)
     formula = conjheight > 0 ? () -> reduce(∧, [alt(conjheight) for _ in 1:x]) : () -> alt(x)
     return [(formula(), formula()) for _ in 1:n]
 end
@@ -173,10 +180,12 @@ function race_main()
     conj && println("conjunctions of m alternating formulae of height $(a["conjheight"]), m in $(xs)")
 
     rows = []
+    perpair = []
     false_certificates = 0
     for x in xs
-        pairs = formula_pairs(x, a["nformulae"], a["rng"], problem; conjheight=conj ? a["conjheight"] : 0)
-        sp = spartacus_answers(pairs, a, conj ? "conj_$(x)_of_h_$(a["conjheight"])" : "h_$(x)")
+        pairs = formula_pairs(x, a["nformulae"], a["rng"], problem; conjheight=conj ? a["conjheight"] : 0,
+                              modaldepth=a["modaldepth"])
+        sp = spartacus_answers(pairs, a, (conj ? "conj_$(x)_of_h_$(a["conjheight"])" : "h_$(x)") * "_md_$(a["modaldepth"])")
         n = length(pairs)
         position = zeros(Int, n)
         scan = zeros(n)
@@ -198,12 +207,18 @@ function race_main()
         # the positive pairs alone: the only ones a model can certify
         pos = [k for (k, i) in enumerate(solved) if sp.answers[i] === true]
         posmean(v) = isempty(pos) ? NaN : 1000mean(v[pos])
-        push!(rows, (; x, height=conj ? a["conjheight"] : x, conjuncts=conj ? x : 1, pairs=n, solved=length(solved), timeouts,
+        # the per-pair times, for statistics other than the mean
+        push!(perpair, (; x, scan, position, solved, tsp, temb, thyb, trace))
+        push!(rows, (; x, height=conj ? a["conjheight"] : x, conjuncts=conj ? x : 1,
+                     modaldepth=a["modaldepth"] == "half" ? (conj ? a["conjheight"] : x) ÷ 2 + 1 : -1, pairs=n, solved=length(solved), timeouts,
                      timeouts_certified=count(i -> isnothing(sp.answers[i]) && certified[i], 1:n),
                      certified=count(certified[solved]), positives=count(i -> sp.answers[i] === true, solved),
                      embedding_ms=1000mean(temb), spartacus_ms=1000mean(tsp), hybrid_ms=1000mean(thyb),
                      race_ms=1000mean(trace), embedding_pos_ms=posmean(temb), spartacus_pos_ms=posmean(tsp),
-                     race_pos_ms=posmean(trace)))
+                     race_pos_ms=posmean(trace),
+                     # medians: robust to the few calls on which Spartacus takes seconds
+                     embedding_med_ms=1000median(temb), spartacus_med_ms=1000median(tsp),
+                     hybrid_med_ms=1000median(thyb), race_med_ms=1000median(trace)))
         r = rows[end]
         @printf("  %s = %2d: certified %5d of %5d positives, timeouts %d; ms: embedding %.4f, spartacus %.3f, hybrid %.4f, race %.4f\n",
                 xname, x, r.certified, r.positives, timeouts, r.embedding_ms, r.spartacus_ms, r.hybrid_ms, r.race_ms)
@@ -218,6 +233,8 @@ function race_main()
         println(io, join(string.(keys(first(rows))), ","))
         foreach(r -> println(io, join(values(r), ",")), rows)
     end
+    mkpath(joinpath(@__DIR__, "cache", "pairs"))
+    serialize(joinpath(@__DIR__, "cache", "pairs", name * ".jls"), perpair)
     title = Dict(:SAT => "Satisfiability", :EQUIV => "Equivalence", :ENTAIL => "Entailment")[problem]
     coords(f) = join("($(r.x),$(f(r)))" for r in rows)
     open(joinpath(out, name * ".tex"), "w") do io
