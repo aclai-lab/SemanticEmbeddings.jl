@@ -195,7 +195,8 @@ models = deserialize(
         "adv_emb_system_$(SYSTEM)_n_1100_smeasure_cosine_similarity_sthreshold_$(Int(round(SIGMA * 1000))).jls",
     ),
 )[1:SIZE]
-# the bitset checker gives the same answers as SoleLogics' check(φ, m, world), much faster
+
+# the bitset checker gives the same answers as SoleLogics' check(φ, m, world)
 bitset_models = [BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD) for m in models]
 println("$(SYSTEM), σ = $(SIGMA), $(length(models)) models")
 
@@ -210,6 +211,8 @@ for bin_id in eachindex(NBINS)
         # transform the formula pair in a pair of boolean values
         c_original = BitsetFormula(f_original, AP)
         c_perturbed = BitsetFormula(f_perturbed, AP)
+
+
         stack = Vector{UInt64}(undef, max(c_original.depth, c_perturbed.depth))
         b_original = [bitset_check(c_original, m, stack) for m in bitset_models]
         b_perturbed = [bitset_check(c_perturbed, m, stack) for m in bitset_models]
@@ -235,11 +238,11 @@ p = boxplot(
     yticks = 0:0.25:1,
     xlabel = "Perturbation level",
     ylabel = "Similarity",
-    # the figure is scaled to the 7in text width, about half its size: large fonts keep
-    # the labels close to the size of the caption
+    # the figure is scaled to the 7in text width, about half its size;
+    # large fonts keep the labels close to the size of the caption
     guidefontsize = 17,
     tickfontsize = 14,
-    # wide and fairly low: the figure takes the full width and about 3.2 inches of height
+    # wide and fairly low
     size = (1000, 460),
     left_margin = 2Plots.mm,
     bottom_margin = 2Plots.mm,
