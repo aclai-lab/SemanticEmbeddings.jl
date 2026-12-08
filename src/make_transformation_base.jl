@@ -14,6 +14,7 @@ using SoleReasoners
 include(joinpath("utilities", "models.jl"))
 include(joinpath("utilities", "similarities.jl"))
 include(joinpath("utilities", "lazy_check.jl"))
+include(joinpath("utilities", "bitset_check.jl"))
 
 # see https://carlobaldassi.github.io/ArgParse.jl/latest/
 function parse_commandline()
@@ -186,22 +187,15 @@ Fill the `k`-th row and column of `A` with the results of model checking the
 """
 function eval!(
     A::Matrix{Bool},
-    E::Vector{SoleLogics.KripkeStructure},
-    F::Vector{SoleLogics.Formula},
-    k;
-    ROOT_WORLD=SoleLogics.World(1),
+    BE::Vector{BitsetModel},
+    BF::Vector{BitsetFormula},
+    k,
 )
-    A[k, 1:(k - 1)] = map(
-        model -> check(LazyCheckAlgorithm(), F[k], model, ROOT_WORLD),
-        E[1:(k - 1)],
-    )
+    A[k, 1:(k - 1)] = map(model -> bitset_check(BF[k], model), BE[1:(k - 1)])
     # new model for all the old formulae
-    A[1:(k - 1), k] = map(
-        formula -> check(LazyCheckAlgorithm(), formula, E[k], ROOT_WORLD),
-        F[1:(k - 1)],
-    )
+    A[1:(k - 1), k] = map(formula -> bitset_check(formula, BE[k]), BF[1:(k - 1)])
     # the new intersection value
-    return A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
+    return A[k, k] = bitset_check(BF[k], BE[k])
 end
 
 # the caller can do something like 
@@ -309,6 +303,11 @@ function create_adversarial_embedding(
     E = Vector{SoleLogics.KripkeStructure}(undef, n)
     F = Vector{SoleLogics.Formula}(undef, n)
 
+    BE = Vector{BitsetModel}(undef, n)
+    BF = Vector{BitsetFormula}(undef, n)
+    setmodel!(i, m) = (E[i] = m; BE[i] = BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD))
+    setformula!(i, φ) = (F[i] = φ; BF[i] = BitsetFormula(φ, AP))
+
     # utility for putting a letter or a truth value in formulae leaves;
     # aot stands for "atom or truth"
     aot = vcat(AP, [⊤, ⊥])
@@ -359,9 +358,9 @@ function create_adversarial_embedding(
     k = 1
     # this is the default behaviour: start creating a transformation base
     if tryexpandfrom == -1
-        E[k] = new_model()
-        F[k] = new_formula()
-        A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
+        setmodel!(k, new_model())
+        setformula!(k, new_formula())
+        A[k, k] = bitset_check(BF[k], BE[k])
 
         # try to log an already existing transformation base, starting at this size
     else
@@ -375,8 +374,8 @@ function create_adversarial_embedding(
         else
             E_CHECK, F_CHECK, A_CHECK, iterations_CHECK = _canload
 
-            E[1:size(E_CHECK)[1]] = E_CHECK
-            F[1:size(F_CHECK)[1]] = F_CHECK
+            foreach(i -> setmodel!(i, E_CHECK[i]), 1:size(E_CHECK)[1])
+            foreach(i -> setformula!(i, F_CHECK[i]), 1:size(F_CHECK)[1])
             A[1:size(A_CHECK)[1], 1:size(A_CHECK)[2]] = A_CHECK
 
             _iterations_checkpoint_length = length(iterations_CHECK)
@@ -393,11 +392,12 @@ function create_adversarial_embedding(
 
         # after this assignemnt E[1:(k-1)] are the old models (same for F)
         k += 1
-        E[k] = new_model()
-        F[k] = new_formula()
+        setmodel!(k, new_model())
+        setformula!(k, new_formula())
 
-        eval!(A, E, F, k; ROOT_WORLD=ROOT_WORLD)
+        eval!(A, BE, BF, k)
 
+        # this implements the behaviour of Tight in the pseudocode of AAAI
         redundant_formula_idx, redundant_model_idx = redundant(
             A, σ_measure, σ_threshold, k
         )
@@ -408,28 +408,16 @@ function create_adversarial_embedding(
             isnothing(redundant_model_idx) && isnothing(redundant_formula_idx)
         )
             if !isnothing(redundant_formula_idx)
-                F[redundant_formula_idx] = new_formula()
+                setformula!(redundant_formula_idx, new_formula())
                 A[redundant_formula_idx, 1:k] = map(
-                    model -> check(
-                        LazyCheckAlgorithm(),
-                        F[redundant_formula_idx],
-                        model,
-                        ROOT_WORLD,
-                    ),
-                    E[1:k],
+                    model -> bitset_check(BF[redundant_formula_idx], model), BE[1:k]
                 )
             end
 
             if !isnothing(redundant_model_idx)
-                E[redundant_model_idx] = new_model()
+                setmodel!(redundant_model_idx, new_model())
                 A[1:k, redundant_model_idx] = map(
-                    formula -> check(
-                        LazyCheckAlgorithm(),
-                        formula,
-                        E[redundant_model_idx],
-                        ROOT_WORLD,
-                    ),
-                    F[1:k],
+                    formula -> bitset_check(formula, BE[redundant_model_idx]), BF[1:k]
                 )
             end
 
