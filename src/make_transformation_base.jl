@@ -13,7 +13,6 @@ using SoleReasoners
 
 include(joinpath("utilities", "models.jl"))
 include(joinpath("utilities", "similarities.jl"))
-include(joinpath("utilities", "lazy_check.jl"))
 include(joinpath("utilities", "bitset_check.jl"))
 
 # see https://carlobaldassi.github.io/ArgParse.jl/latest/
