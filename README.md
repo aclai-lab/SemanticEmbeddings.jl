@@ -70,13 +70,12 @@ The four steps of the driver can also be run one by one:
 bash driver/make_sat_equiv_ent_tables.sh
 
 # 2. Table 1, Fig. 3 and their versions in the extended material, from the newest tables
-julia --project=. src/figures/paper_tables.jl
-julia --project=. src/figures/table_summary_plot.jl
+julia --project=. src/figures/errors.jl
 
 # 3. Fig. 4: the race (S4 satisfiability, T equivalence, K4 entailment; 32 models,
 #    sigma 0.9, heights 1 to 30, 10^4 pairs per height), then the figure
 bash driver/race.sh
-julia --project=. src/race/race_figure.jl
+julia --project=. src/figures/race_figure.jl
 
 # 4. Fig. 5: the box plot
 #    (K, sigma 0.9, 1024 models)
@@ -99,16 +98,11 @@ can be read back with `Serialization.deserialize`. Here, we generate more models
 than necessary ($n=1100$) but, later, we always keep at most the first 1024.
 
 You can optionally regenerate the bases with the following command; we suggest
-atleast 20 GB of RAM and 40 cores to run everything in parallel at full speed.
+at least 20 GB of RAM and 40 cores to run everything in parallel at full speed.
 
 ```bash
 bash driver/make_transformation_bases.sh
 ```
-
-Besides the final bases, this writes checkpoints every 100 pairs (`_n_100_`, ...,
-`_n_1000_`), the Boolean matrix of the base (`adv_matrix_`) and the number of
-attempts needed at each step (`adv_iterations_`), but we don't provide these
-checkpoints. 
 
 ### Structure of the project
 
@@ -127,22 +121,19 @@ root
 ├── logs # one log per base, table and race panel
 ├── results
 │   ├── paper # files that can be plugged-in in latex via \input
-│   ├── race # contains one CSV per panel for each subplot of Fig. 4
-│   └── tables # one LaTeX table per size, with every threshold
+│   └── race # contains one CSV per panel for each subplot of Fig. 4
 └── src
     ├── figures
-    │   ├── paper_tables.jl # Table 1 and the table in the appendix
-    │   ├── sat_equiv_ent_table.jl # the error table of one base size
-    │   └── table_summary_plot.jl # Fig. 3 and the grid in the appendix
+    │   ├── errors.jl # Table 1, Fig. 3 and their versions in the appendix
+    │   └── race_figure.jl # Fig. 4
     ├── race
     │   ├── check.jl # Spartacus is called with the frame conditions of each logic
     │   ├── race.jl # the race of one panel
-    │   ├── race_figure.jl # Fig. 4
     │   └── spartacus_timed.jl # Spartacus with the frame conditions, timed by its own clock
     ├── utilities
     │   ├── bitset_check.jl # the model checker
-    │   ├── error_tables.jl # reading the error tables
     │   └── ... # Spartacus, similarities, models and formulae generation
     ├── make_transformation_base.jl # Algorithm 1
-    └── perturbations.jl # the box plot
+    ├── perturbations.jl # the box plot
+    └── sat_equiv_ent_table.jl # the error table of one base size
 ```
