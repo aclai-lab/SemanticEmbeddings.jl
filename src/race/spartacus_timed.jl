@@ -43,7 +43,13 @@ function spartacus_run(φ; system::Symbol, timeout::Int)
         cmd = `$SPARTACUS --formula=$text --timeout=$timeout $(spartacus_flags(system))`
     end
     out = try
-        read(cmd, String)
+        b = IOBuffer()
+        p = run(pipeline(ignorestatus(cmd); stdout=b, stderr=devnull))
+        # Spartacus 1.1.3 sometimes crashes with "unhandled exception: NotFound" on
+        # reflexive and transitive frames (S4); the crash comes from backjumping, a search
+        # optimization that does not change the answer, so the query is run again
+        # without it (and the time of this second run is the one recorded)
+        p.exitcode == 0 ? String(take!(b)) : read(`$cmd --backjumping=off`, String)
     finally
         isnothing(tmp) || rm(tmp; force=true)
     end
