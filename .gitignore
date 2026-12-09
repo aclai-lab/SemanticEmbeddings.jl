@@ -56,3 +56,4 @@ JuliaLocalPreferences.toml
 NOTES.md
 
 src/utilities/spartacus
+src/utilities/spartacus-*.tar.bz2
