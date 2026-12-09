@@ -1,0 +1,25 @@
+\begin{tikzpicture}[font=\footnotesize]
+\pgfplotsset{every axis/.append style={width=4.9cm, height=3.4cm, scale only axis=true,
+    xlabel={Formula height}, xmin=1, ymin=0, ymajorgrids=true, grid style=dashed,
+    title style={yshift=-1ex}, tick label style={font=\scriptsize}}}
+\begin{axis}[name=P0, at={(0.00cm,0)}, title={Satisfiability (S4, $n=2^{5}$)}, xmax=30, ymax=0.976, ylabel={Time (ms)}]
+\addplot[black, mark=diamond*, mark size=1.5pt, forget plot] coordinates {% Spartacus, its own total time
+    (1,0.5014)(2,0.5017)(3,0.5009)(4,0.5008)(5,0.5015)(6,0.5027)(7,0.5017)(8,0.5032)(9,0.5033)(10,0.5032)(11,0.5056)(12,0.5086)(13,0.5112)(14,0.5168)(15,0.5213)(16,0.5369)(17,0.5434)(18,0.5523)(19,0.5614)(20,0.581)(21,0.5859)(22,0.6218)(23,0.6208)(24,0.669)(25,0.6819)(26,0.7243)(27,0.7162)(28,0.7869)(29,0.9035)(30,0.8576)};
+\addplot[red, mark=square, mark size=1.5pt, forget plot] coordinates {% hybrid, sigma = 0.9 (0 Spartacus timeouts, left out)
+    (1,0.07765)(2,0.06979)(3,0.05685)(4,0.05704)(5,0.06358)(6,0.06442)(7,0.07034)(8,0.06761)(9,0.07143)(10,0.07443)(11,0.07942)(12,0.0789)(13,0.08465)(14,0.08233)(15,0.08627)(16,0.09038)(17,0.09123)(18,0.09086)(19,0.0985)(20,0.09986)(21,0.1031)(22,0.1279)(23,0.121)(24,0.1292)(25,0.1293)(26,0.1686)(27,0.1416)(28,0.1353)(29,0.273)(30,0.1627)};
+\end{axis}
+\begin{axis}[name=P1, at={(5.65cm,0)}, title={Equivalence (T, $n=2^{5}$)}, xmax=30, ymax=1.25, legend columns=2, legend style={at={(0.5,-0.32)}, anchor=north, draw=none, /tikz/every even column/.append style={column sep=0.5cm}}]
+\addlegendimage{black, mark=diamond*}\addlegendentry{Pure reasoning}
+\addlegendimage{gray, mark=square}\addlegendentry{Hybrid, $\sigma=0.9$}
+\addplot[black, mark=diamond*, mark size=1.5pt, forget plot] coordinates {% Spartacus, its own total time
+    (1,0.5012)(2,0.5021)(3,0.5026)(4,0.5018)(5,0.5033)(6,0.5033)(7,0.5055)(8,0.507)(9,0.5102)(10,0.5162)(11,0.5354)(12,0.5548)(13,0.5857)(14,0.6245)(15,0.6789)(16,0.7242)(17,0.7816)(18,0.8226)(19,0.8751)(20,0.8949)(21,0.9445)(22,0.9638)(23,0.9929)(24,1.012)(25,1.033)(26,1.039)(27,1.069)(28,1.082)(29,1.123)(30,1.159)};
+\addplot[green!60!black, mark=square, mark size=1.5pt, forget plot] coordinates {% hybrid, sigma = 0.9 (0 Spartacus timeouts, left out)
+    (1,0.04787)(2,0.04491)(3,0.02736)(4,0.02759)(5,0.03497)(6,0.03619)(7,0.04181)(8,0.04127)(9,0.04579)(10,0.04578)(11,0.05295)(12,0.05571)(13,0.06202)(14,0.06691)(15,0.07187)(16,0.07997)(17,0.08861)(18,0.0965)(19,0.1048)(20,0.1031)(21,0.1254)(22,0.1226)(23,0.1264)(24,0.1293)(25,0.1284)(26,0.1341)(27,0.1414)(28,0.1462)(29,0.1562)(30,0.1625)};
+\end{axis}
+\begin{axis}[name=P2, at={(11.30cm,0)}, title={Entailment (K4, $n=2^{5}$)}, xmax=30, ymax=6.41]
+\addplot[black, mark=diamond*, mark size=1.5pt, forget plot] coordinates {% Spartacus, its own total time
+    (1,0.5018)(2,0.501)(3,0.5011)(4,0.5018)(5,0.5034)(6,0.5024)(7,0.5032)(8,0.5102)(9,0.5123)(10,0.5291)(11,0.5349)(12,0.5601)(13,0.569)(14,0.6454)(15,0.6172)(16,0.7185)(17,0.8132)(18,0.9395)(19,0.8486)(20,1.257)(21,1.333)(22,1.115)(23,1.548)(24,1.508)(25,3.292)(26,1.876)(27,2.115)(28,3.892)(29,5.938)(30,2.71)};
+\addplot[orange, mark=square, mark size=1.5pt, forget plot] coordinates {% hybrid, sigma = 0.9 (1 Spartacus timeouts, left out)
+    (1,0.1417)(2,0.1392)(3,0.1086)(4,0.1204)(5,0.1287)(6,0.1204)(7,0.1309)(8,0.1308)(9,0.1391)(10,0.1455)(11,0.1557)(12,0.1693)(13,0.1754)(14,0.2338)(15,0.2078)(16,0.2811)(17,0.3582)(18,0.4616)(19,0.3085)(20,0.7258)(21,0.5561)(22,0.4862)(23,0.8884)(24,0.7573)(25,1.858)(26,0.8739)(27,1.096)(28,2.181)(29,0.8761)(30,1.616)};
+\end{axis}
+\end{tikzpicture}
