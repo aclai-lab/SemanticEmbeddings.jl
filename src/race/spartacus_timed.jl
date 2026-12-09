@@ -32,6 +32,8 @@ Decide the satisfiability of `φ` in `system`: `(; answer, internal)`, where
 (timeout), and `internal` is Spartacus's own total time in seconds.
 """
 function spartacus_run(φ; system::Symbol, timeout::Int)
+    isfile(SPARTACUS) || error("Spartacus is not installed: from the root of the project, run " *
+                               "bash src/utilities/installspartacus.sh src/utilities/")
     text = soletospartacus(φ)
     # a single command line argument is limited to 128 KB: long formulae go through a file
     tmp = nothing

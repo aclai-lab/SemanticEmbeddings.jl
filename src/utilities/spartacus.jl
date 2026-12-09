@@ -42,6 +42,8 @@ end
 # on reflexive and transitive frames (about 1 query every 15k in S4).
 # The crash seems to come from the backjumping optimization.
 function run_spartacus(cmd)
+    isspartacusinstalled() || error("Spartacus is not installed: from the root of the project, run " *
+                                    "bash src/utilities/installspartacus.sh src/utilities/")
     b = IOBuffer()
     p = run(pipeline(ignorestatus(cmd); stdout=b, stderr=devnull))
     p.exitcode == 0 && return take!(b)
