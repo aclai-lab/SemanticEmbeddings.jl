@@ -196,7 +196,7 @@ models = deserialize(
     ),
 )[1:SIZE]
 
-# the bitset checker gives the same answers as SoleLogics' check(φ, m, world)
+# the models in the form of the bitset checker (src/utilities/bitset_check.jl)
 bitset_models = [BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD) for m in models]
 println("$(SYSTEM), σ = $(SIGMA), $(length(models)) models")
 
