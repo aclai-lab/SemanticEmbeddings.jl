@@ -212,10 +212,11 @@ for bin_id in eachindex(NBINS)
         c_original = BitsetFormula(f_original, AP)
         c_perturbed = BitsetFormula(f_perturbed, AP)
 
-
         stack = Vector{UInt64}(undef, max(c_original.depth, c_perturbed.depth))
         b_original = [bitset_check(c_original, m, stack) for m in bitset_models]
-        b_perturbed = [bitset_check(c_perturbed, m, stack) for m in bitset_models]
+        b_perturbed = [
+            bitset_check(c_perturbed, m, stack) for m in bitset_models
+        ]
 
         _similarity = cosine_similarity(b_original, b_perturbed)
 
@@ -223,31 +224,30 @@ for bin_id in eachindex(NBINS)
     end
 end
 
-
 p = boxplot(
     PERTURBED_SIMILARITIES;
-    fillcolor = "purple",
-    fillalpha = 0.45,
-    linecolor = "black",
-    outliers = true,
+    fillcolor="purple",
+    fillalpha=0.45,
+    linecolor="black",
+    outliers=true,
     # framestyle = "box",
-    grid = false,
-    legend = false,
-    labels = string.(1:10),
-    xticks = (1:10, string.(1:10)),
-    yticks = 0:0.25:1,
-    xlabel = "Perturbation level",
-    ylabel = "Similarity",
+    grid=false,
+    legend=false,
+    labels=string.(1:10),
+    xticks=(1:10, string.(1:10)),
+    yticks=0:0.25:1,
+    xlabel="Perturbation level",
+    ylabel="Similarity",
     # the figure is scaled to the 7in text width, about half its size;
     # large fonts keep the labels close to the size of the caption
-    guidefontsize = 17,
-    tickfontsize = 14,
+    guidefontsize=17,
+    tickfontsize=14,
     # wide and fairly low
-    size = (1000, 460),
-    left_margin = 2Plots.mm,
-    bottom_margin = 2Plots.mm,
-    top_margin = 0Plots.mm,
-    right_margin = 0Plots.mm,
+    size=(1000, 460),
+    left_margin=2Plots.mm,
+    bottom_margin=2Plots.mm,
+    top_margin=0Plots.mm,
+    right_margin=0Plots.mm,
 )
 
 name = "similarity_boxplot_$(SYSTEM)_sigma_$(SIGMA)_size_$(SIZE)"
@@ -256,6 +256,9 @@ savefig(p, joinpath(OUTPUT_DIR, name * ".png"))
 savefig(p, joinpath(OUTPUT_DIR, name * ".pdf"))
 serialize(joinpath(OUTPUT_DIR, name * ".jls"), PERTURBED_SIMILARITIES)
 mkpath(joinpath("results", "paper"))
-cp(joinpath(OUTPUT_DIR, name * ".tex"), joinpath("results", "paper", "fig_similarities_boxplot.tex"); force=true)
+cp(
+    joinpath(OUTPUT_DIR, name * ".tex"),
+    joinpath("results", "paper", "fig_similarities_boxplot.tex");
+    force=true,
+)
 println("saved $(joinpath(OUTPUT_DIR, name)).{tex,png,pdf,jls}")
-

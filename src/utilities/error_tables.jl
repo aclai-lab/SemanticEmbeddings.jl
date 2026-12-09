@@ -16,24 +16,33 @@ const PROBLEMS = ["Satisfiability", "Equivalence", "Entailment"]
 "Index (in the 4th dimension of a table) of the errors of the problem with index `problem`."
 error_metric(problem::Int) = problem == 1 ? 4 : 3
 
-table_stamp(f) = match(r"^sat_eqv_ent_table_v2_(\d\d_\d\d_\d\d_\d\d_\d\d)_", f)[1]
+function table_stamp(f)
+    return match(r"^sat_eqv_ent_table_v2_(\d\d_\d\d_\d\d_\d\d_\d\d)_", f)[1]
+end
 table_columns(f) = match(r"_system_[^_]+_(.*)\.jls$", f)[1]
 table_size(f) = parse(Int, match(r"_size_(\d+)_", f)[1])
 "The thresholds of the columns, from the name: ..._system_KK4TS4_0.6_0.7_..._0.99_R_cosine_..."
-table_thresholds(f) = parse.(Float64, split(match(r"_system_[^_]+_(.*)_R_", f)[1], "_"))
+table_thresholds(f) =
+    parse.(Float64, split(match(r"_system_[^_]+_(.*)_R_", f)[1], "_"))
 
 """
 The newest table of every size, among the tables with the same columns (thresholds
 and measures) as the newest one, sorted by size.
 """
 function newest_tables(dir=TABLES_PATH)
-    files = filter(f -> occursin(r"^sat_eqv_ent_table_v2_.*_size_\d+_.*_R_.*\.jls$", f), readdir(dir))
-    isempty(files) && error("no table in $(dir): run driver/make_sat_equiv_ent_tables.sh first")
+    files = filter(
+        f -> occursin(r"^sat_eqv_ent_table_v2_.*_size_\d+_.*_R_.*\.jls$", f),
+        readdir(dir),
+    )
+    isempty(files) && error(
+        "no table in $(dir): run driver/make_sat_equiv_ent_tables.sh first"
+    )
     newest = argmax(table_stamp, files)
     bysize = Dict{Int,String}()
     for f in filter(f -> table_columns(f) == table_columns(newest), files)
         n = table_size(f)
-        (!haskey(bysize, n) || table_stamp(f) > table_stamp(bysize[n])) && (bysize[n] = f)
+        (!haskey(bysize, n) || table_stamp(f) > table_stamp(bysize[n])) &&
+            (bysize[n] = f)
     end
     return [bysize[n] for n in sort(collect(keys(bysize)))]
 end

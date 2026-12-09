@@ -185,14 +185,13 @@ Fill the `k`-th row and column of `A` with the results of model checking the
 `k`-th formula to all the models and the `k`-th model to all the formulae.
 """
 function eval!(
-    A::Matrix{Bool},
-    BE::Vector{BitsetModel},
-    BF::Vector{BitsetFormula},
-    k,
+    A::Matrix{Bool}, BE::Vector{BitsetModel}, BF::Vector{BitsetFormula}, k
 )
     A[k, 1:(k - 1)] = map(model -> bitset_check(BF[k], model), BE[1:(k - 1)])
     # new model for all the old formulae
-    A[1:(k - 1), k] = map(formula -> bitset_check(formula, BE[k]), BF[1:(k - 1)])
+    A[1:(k - 1), k] = map(
+        formula -> bitset_check(formula, BE[k]), BF[1:(k - 1)]
+    )
     # the new intersection value
     return A[k, k] = bitset_check(BF[k], BE[k])
 end
@@ -304,7 +303,9 @@ function create_adversarial_embedding(
 
     BE = Vector{BitsetModel}(undef, n)
     BF = Vector{BitsetFormula}(undef, n)
-    setmodel!(i, m) = (E[i] = m; BE[i] = BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD))
+    function setmodel!(i, m)
+        (E[i] = m; BE[i] = BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD))
+    end
     setformula!(i, φ) = (F[i] = φ; BF[i] = BitsetFormula(φ, AP))
 
     # utility for putting a letter or a truth value in formulae leaves;
@@ -409,14 +410,16 @@ function create_adversarial_embedding(
             if !isnothing(redundant_formula_idx)
                 setformula!(redundant_formula_idx, new_formula())
                 A[redundant_formula_idx, 1:k] = map(
-                    model -> bitset_check(BF[redundant_formula_idx], model), BE[1:k]
+                    model -> bitset_check(BF[redundant_formula_idx], model),
+                    BE[1:k],
                 )
             end
 
             if !isnothing(redundant_model_idx)
                 setmodel!(redundant_model_idx, new_model())
                 A[1:k, redundant_model_idx] = map(
-                    formula -> bitset_check(formula, BE[redundant_model_idx]), BF[1:k]
+                    formula -> bitset_check(formula, BE[redundant_model_idx]),
+                    BF[1:k],
                 )
             end
 
