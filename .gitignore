@@ -44,9 +44,10 @@ JuliaLocalPreferences.toml
 /results/*
 !/results/paper/
 
-# Logs and exploratory experiments are never shared
+# Logs, exploratory experiments and old code are never shared
 /logs/
 /experiments/
+/deprecated/
 
 # Stray outputs in the root of the project
 /errors_*.txt

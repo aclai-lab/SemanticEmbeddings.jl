@@ -18,7 +18,7 @@ julia --project=. src/figures/errors.jl
 
 echo "[$(date '+%F %T')] Step 3/4 Fig. 4: the race against Spartacus"
 THREADS="$THREADS" bash driver/race.sh
-julia --project=. src/race/race_figure.jl
+julia --project=. src/figures/race_figure.jl
 
 echo "[$(date '+%F %T')] Step 4/4 the similarity box plot"
 julia --project=. -t "$THREADS" src/perturbations.jl

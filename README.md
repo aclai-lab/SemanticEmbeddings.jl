@@ -51,7 +51,7 @@ from the root of the project:
 bash driver/reproduce_paper.sh
 ```
 
-It writes the files the article `\input`s into `results/paper`:
+It writes the files that can be directly dropped in the article (via LaTeX's `\input`) into `results/paper`: 
 
 | file in `results/paper` | in the paper |
 |---|---|
@@ -109,16 +109,14 @@ bash driver/make_transformation_bases.sh
 ```
 root
 ├── data
-│   ├── race_cache # Spartacus's answers and times in the race (not in git)
-│   ├── tables # serialized error tables (Tab. 1, Fig. 3)
-│   └── transformation_base # the transformation bases
-├── deprecated # old code no longer used and experiments
+│   ├── race_cache # Spartacus's answers and times in the race (not versioned)
+│   ├── tables # serialized error tables (Tab. 1 and Fig. 3, not versioned)
+│   └── transformation_base # the transformation bases (already provided)
 ├── driver
 │   ├── make_sat_equiv_ent_tables.sh # fills data/tables
 │   ├── make_transformation_bases.sh # fills data/transformation_base
 │   ├── race.sh # fills the three panels of Fig. 4
 │   └── reproduce_paper.sh # every table and figure is saved into results/paper
-├── logs # one log per base, table and race panel
 ├── results
 │   ├── paper # files that can be plugged-in in latex via \input
 │   └── race # contains one CSV per panel for each subplot of Fig. 4
@@ -126,14 +124,14 @@ root
     ├── figures
     │   ├── errors.jl # Table 1, Fig. 3 and their versions in the appendix
     │   └── race_figure.jl # Fig. 4
-    ├── race
+    ├── race 
     │   ├── check.jl # Spartacus is called with the frame conditions of each logic
-    │   ├── race.jl # the race of one panel
-    │   └── spartacus_timed.jl # Spartacus with the frame conditions, timed by its own clock
+    │   ├── race.jl # the race of one panel (hybrid check vs Spartacus)
+    │   └── spartacus_timed.jl # a wrapper for parameterizing and timing Spartacus
     ├── utilities
     │   ├── bitset_check.jl # the model checker
-    │   └── ... # Spartacus, similarities, models and formulae generation
+    │   └── ... # Spartacus installer, similarities, models and formulae generation
     ├── make_transformation_base.jl # Algorithm 1
-    ├── perturbations.jl # the box plot
-    └── sat_equiv_ent_table.jl # the error table of one base size
+    ├── perturbations.jl # Figure 5
+    └── sat_equiv_ent_table.jl # compute the error table on 3 problems of one base 
 ```
