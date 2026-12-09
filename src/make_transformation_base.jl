@@ -1,5 +1,9 @@
-# Usage: 
-# julia --project=. -i src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 1050 --simthreshold 0.55 --simmeasure cosine --maxiters 1000 --system K --tryexpandfrom 1000 --rng 1604
+# This code implements Algorithm 1.
+# It builds a σ-separated transformation base and saves its models and
+# formulae in data/transformation_base (see the files named adv_emb_ and adv_form_).
+#
+# You can manually execute this script as below, or run driver/make_transformation_bases.sh
+# julia --project=. src/make_transformation_base.jl --worlds 15 --modaldepth 10 --height 20 --size 1100 --simthreshold 0.9 --simmeasure cosine --maxiters 1000 --system K --rng 1604
 
 using ArgParse
 using StatsBase
@@ -61,13 +65,6 @@ function parse_commandline()
         help = "Logical system; value con be K, T, S4, K4, B, D, S5."
         arg_type = Symbol
         default = :K
-
-        "--tryexpandfrom"
-        help =
-            "Try to expand an already existing transformation base " *
-            "of this size. -1 is the default value to avoid triggering this."
-        arg_type = Int
-        default = -1
 
         "--rng", "-r"
         help = "RNG Seed."
@@ -196,84 +193,10 @@ function eval!(
     return A[k, k] = bitset_check(BF[k], BE[k])
 end
 
-# the caller can do something like 
-# serialize_embedding(...; name="n_$(n)_s_$(round(Int,σ_threshold*100))")
-# but, maybe, round is not suitable because 0.999 becomes 100
-# it is better to just manipulate σ_threshold as Int(round(σ_threshold*1000))
-function serialize_embedding(E, F, A, iterations; name::String, outdir="data")
-    mkpath(outdir)
-
-    _fname_embedding = "adv_emb_" * name * ".jls"
-    _fname_formulae = "adv_form_" * name * ".jls"
-    _fname_matrix = "adv_matrix_" * name * ".jls"
-    _fname_iterations = "adv_iterations_" * name * ".jls"
-
-    println("Serializing: $(_fname_embedding)")
-    serialize(joinpath(outdir, _fname_embedding), E)
-
-    println("Serializing: $(_fname_formulae)")
-    serialize(joinpath(outdir, _fname_formulae), F)
-
-    println("Serializing: $(_fname_matrix)")
-    serialize(joinpath(outdir, _fname_matrix), A)
-
-    println("Serializing: $(_fname_iterations)")
-    return serialize(joinpath(outdir, _fname_iterations), iterations)
-end
-
-function _load_checkpoint(system, k, σ_measure, σ_threshold)
-    _common_name = join(
-        [
-            "system_$(system)",
-            "n_$(k)",
-            "smeasure_$(string(σ_measure))",
-            "sthreshold_$(Int(σ_threshold*1000))",
-        ],
-        "_",
-    )
-
-    _folder = joinpath("data", "transformation_base")
-    _fname_embedding = "adv_emb_" * _common_name * ".jls"
-    _fpath_embedding = joinpath(_folder, _fname_embedding)
-
-    _fname_formulae = "adv_form_" * _common_name * ".jls"
-    _fpath_formulae = joinpath(_folder, _fname_formulae)
-
-    _fname_matrix = "adv_matrix_" * _common_name * ".jls"
-    _fpath_matrix = joinpath(_folder, _fname_matrix)
-
-    _fname_iterations = "adv_iterations_" * _common_name * ".jls"
-    _fpath_iterations = joinpath(_folder, _fname_iterations)
-
-    for _name in
-        [_fname_embedding, _fname_formulae, _fname_matrix, _fname_iterations]
-        _file = joinpath("data", "transformation_base", _name)
-
-        if !isfile(_file)
-            println("Non-existing file: $(_file)")
-            println("Error: please, provide a correct parameterization")
-            return -1
-        end
-
-        println("Checking existange for: $_file")
-    end
-
-    return (
-        deserialize(_fpath_embedding),
-        deserialize(_fpath_formulae),
-        deserialize(_fpath_matrix),
-        deserialize(_fpath_iterations),
-    )
-end
-
 """
-Create an embedding matrix as specified in the article ..., algorithm ...
-
-If the kwarg `rich_return=false`, only return a list of generated models.
-Otherwise, return a list of generated models, a list of formulae, a matrix of 
-boolean values representing the satisfiability of each formulae against each 
-model and a list of integers representing the trials necessary to generate 
-each of the `k` models/formulae.
+Algorithm 1 of the paper: `n` models and `n` formulae such that no two rows and no
+two columns of the matrix of truth values (formula i at the root of model j) are
+σ-similar. Returns the models and the formulae.
 """
 function create_adversarial_embedding(
     N::Int, # max number of worlds in a model
@@ -288,9 +211,6 @@ function create_adversarial_embedding(
     rng::AbstractRNG,
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
-    rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
-    save_at_n::Vector{Int}=collect(100:100:1000), # serialize a checkpoint here
-    tryexpandfrom::Int=-1,
 ) where {SimilarityMeasure<:Function}
     # iterations for each model/formula generation;
     # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
@@ -356,33 +276,9 @@ function create_adversarial_embedding(
     unique_cols = X -> length(unique(eachcol(X)))
 
     k = 1
-    # this is the default behaviour: start creating a transformation base
-    if tryexpandfrom == -1
-        setmodel!(k, new_model())
-        setformula!(k, new_formula())
-        A[k, k] = bitset_check(BF[k], BE[k])
-
-        # try to log an already existing transformation base, starting at this size
-    else
-        _canload = _load_checkpoint(
-            system, tryexpandfrom, σ_measure, σ_threshold
-        )
-        # propagate error
-        if _canload == -1
-            return -1
-            # otherwise, it is possible to load everything
-        else
-            E_CHECK, F_CHECK, A_CHECK, iterations_CHECK = _canload
-
-            foreach(i -> setmodel!(i, E_CHECK[i]), 1:size(E_CHECK)[1])
-            foreach(i -> setformula!(i, F_CHECK[i]), 1:size(F_CHECK)[1])
-            A[1:size(A_CHECK)[1], 1:size(A_CHECK)[2]] = A_CHECK
-
-            _iterations_checkpoint_length = length(iterations_CHECK)
-            iterations_at_k[1:_iterations_checkpoint_length] = iterations_CHECK
-            k = _iterations_checkpoint_length
-        end
-    end
+    setmodel!(k, new_model())
+    setformula!(k, new_formula())
+    A[k, k] = bitset_check(BF[k], BE[k])
 
     # main cycle
     while k < n
@@ -434,37 +330,11 @@ function create_adversarial_embedding(
             end
         end
 
-        # serialize a checkpoint if necessary
-        if k in save_at_n || k == n
-            println("Serializing...")
-
-            serialize_embedding(
-                E,
-                F,
-                A,
-                iterations_at_k;
-                name=join(
-                    [
-                        "system_$(system)",
-                        "n_$(k)",
-                        "smeasure_$(string(σ_measure))",
-                        "sthreshold_$(Int(σ_threshold*1000))",
-                    ],
-                    "_",
-                ),
-                outdir=joinpath("data", "transformation_base"),
-            )
-        end
-
         # sometimes, the log output is not up to date! this should fix
         flush(stdout)
     end
 
-    if rich_return
-        return E, F, A, iterations_at_k
-    else
-        return E
-    end
+    return E, F
 end
 
 # Driver code
@@ -486,26 +356,17 @@ MAX_ITERATIONS = settings["maxiters"]   # iterations after which you give up
 
 system = settings["system"]             # logical system
 
-tryexpandfrom = settings["tryexpandfrom"]
-
 rng_int = settings["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
 
-#! format: off
-E, F, A, iterations = create_adversarial_embedding(
-    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, system,
-
-    # these are exactly what you think
-    rng=rng,
-    ROOT_WORLD=ROOT_WORLD,
-
-    # use this to return multiple arguments
-    rich_return=true,
-
-    # a screenshot of the program is serialized in these runs
-    save_at_n=collect(100:100:n),
-
-    tryexpandfrom=tryexpandfrom
+E, F = create_adversarial_embedding(
+    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, system; rng=rng, ROOT_WORLD=ROOT_WORLD
 )
-#! format: on
+
+name = "system_$(system)_n_$(n)_smeasure_$(string(σ_measure))_sthreshold_$(Int(σ_threshold*1000))"
+outdir = joinpath("data", "transformation_base")
+mkpath(outdir)
+serialize(joinpath(outdir, "adv_emb_" * name * ".jls"), E)
+serialize(joinpath(outdir, "adv_form_" * name * ".jls"), F)
+println("saved $(outdir)/adv_emb_$(name).jls and adv_form_$(name).jls")

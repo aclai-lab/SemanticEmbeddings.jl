@@ -26,7 +26,7 @@ include(joinpath("utilities", "bitset_check.jl"))
 # the representation base: logic, threshold and number of models (its first ones);
 # from the root of the project:
 #   julia --project=. -t 16 src/perturbations.jl
-# writes results/paper/fig_similarities_boxplot.{tex,pdf}
+# writes results/paper/fig_similarities_boxplot.tex
 const SYSTEM = "K"
 const SIGMA = 0.9
 const SIZE = 1024
@@ -252,5 +252,4 @@ p = boxplot(
 
 name = "fig_similarities_boxplot"
 savefig(p, joinpath(OUTPUT_DIR, name * ".tex"))
-savefig(p, joinpath(OUTPUT_DIR, name * ".pdf"))
-println("saved $(joinpath(OUTPUT_DIR, name)).{tex,pdf}")
+println("saved $(joinpath(OUTPUT_DIR, name)).tex")
