@@ -1,5 +1,9 @@
-# Usage: 
-# julia --project=. -i src/make_transformation_base.jl --worlds 30 --modaldepth 10 --height 20 --size 1050 --simthreshold 0.55 --simmeasure cosine --maxiters 1000 --system K --tryexpandfrom 1000 --rng 1604
+# This code implements Algorithm 1.
+# It builds a σ-separated transformation base and saves its models and
+# formulae in data/transformation_base (see the files named adv_emb_ and adv_form_).
+#
+# You can manually execute this script as below, or run driver/make_transformation_bases.sh
+# julia --project=. src/make_transformation_base.jl --worlds 15 --modaldepth 10 --height 20 --size 1100 --simthreshold 0.9 --simmeasure cosine --maxiters 1000 --system K --rng 1604
 
 using ArgParse
 using StatsBase
@@ -13,7 +17,7 @@ using SoleReasoners
 
 include(joinpath("utilities", "models.jl"))
 include(joinpath("utilities", "similarities.jl"))
-include(joinpath("utilities", "lazy_check.jl"))
+include(joinpath("utilities", "bitset_check.jl"))
 
 # see https://carlobaldassi.github.io/ArgParse.jl/latest/
 function parse_commandline()
@@ -62,13 +66,6 @@ function parse_commandline()
         arg_type = Symbol
         default = :K
 
-        "--tryexpandfrom"
-        help =
-            "Try to expand an already existing transformation base " *
-            "of this size. -1 is the default value to avoid triggering this."
-        arg_type = Int
-        default = -1
-
         "--rng", "-r"
         help = "RNG Seed."
         arg_type = Int
@@ -78,15 +75,22 @@ function parse_commandline()
     return parse_args(settings)
 end
 
+# TODO: the new formula is distant from the others, but should not disrupt 
+# the similarities between models
 """
 Subroutine of [`redundant`](@ref).
 
-If the `k`-th row is redundant, return `k`. Return `nothing` otherwise.
+If the `k`-th row is redundant, return `k`. 
+Otherwise, if this first preliminary check was ok, also check the other pairs.
+
+If something goes wrong, still return `k`. In other words, we never tell 
+the caller to correct something different than the target.
+
+If everything is ok, return `nothing`. 
 """
 function _redundant_rows(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
 ) where {SimilarityMeasure<:Function}
-    # faster and correct version (this is not obvious!)
     target_row = A[k, 1:k]
 
     for i in 1:(k - 1)
@@ -96,13 +100,34 @@ function _redundant_rows(
         end
     end
 
+    # don't say victory yet: now, two models (cols in A) might be closer 
+    # because of the new formula (row) in A
+    cols = [A[1:k, i] for i in 1:(k - 1)]
+    cols_before = [A[1:(k - 1), i] for i in 1:(k - 1)]
+
+    for i in 1:(k - 1)
+        for j in (i + 1):(k - 1)
+            # the new generated row is unfortunate only if it is the one that
+            # brings two models closer; a pair that was already too close (kept
+            # after an early stop) must not reject every later formula
+            if σ_measure(cols[i], cols[j]) >= σ_threshold &&
+                σ_measure(cols_before[i], cols_before[j]) < σ_threshold
+                # the similarity is too high now 
+                # but it was low before, so the responsible of this changing 
+                # is k; in other words, if the cols were already too similar,
+                # don't mind them
+                return k
+            end
+        end
+    end
+
     return nothing
 end
 
 """
 Subroutine of [`redundant`](@ref).
 
-If the `k`-th column is redundant, return `k`. Return `nothing` otherwise.
+See [`_redundant_rows`].
 """
 function _redundant_cols(
     A::Matrix{Bool}, σ_measure::SimilarityMeasure, σ_threshold::Float64, k::Int
@@ -114,6 +139,20 @@ function _redundant_cols(
         current_col = A[1:k, i]
         if σ_measure(current_col, target_col) >= σ_threshold
             return k
+        end
+    end
+
+    # don't say victory yet: see _redundant_rows
+    rows = [A[i, 1:k] for i in 1:(k - 1)]
+    rows_before = [A[i, 1:(k - 1)] for i in 1:(k - 1)]
+
+    for i in 1:(k - 1)
+        for j in (i + 1):(k - 1)
+            # as in _redundant_rows
+            if σ_measure(rows[i], rows[j]) >= σ_threshold &&
+                σ_measure(rows_before[i], rows_before[j]) < σ_threshold
+                return k
+            end
         end
     end
 
@@ -143,103 +182,21 @@ Fill the `k`-th row and column of `A` with the results of model checking the
 `k`-th formula to all the models and the `k`-th model to all the formulae.
 """
 function eval!(
-    A::Matrix{Bool},
-    E::Vector{SoleLogics.KripkeStructure},
-    F::Vector{SoleLogics.Formula},
-    k;
-    ROOT_WORLD=SoleLogics.World(1),
+    A::Matrix{Bool}, BE::Vector{BitsetModel}, BF::Vector{BitsetFormula}, k
 )
-    A[k, 1:(k - 1)] = map(
-        model -> check(LazyCheckAlgorithm(), F[k], model, ROOT_WORLD),
-        E[1:(k - 1)],
-    )
+    A[k, 1:(k - 1)] = map(model -> bitset_check(BF[k], model), BE[1:(k - 1)])
     # new model for all the old formulae
     A[1:(k - 1), k] = map(
-        formula -> check(LazyCheckAlgorithm(), formula, E[k], ROOT_WORLD),
-        F[1:(k - 1)],
+        formula -> bitset_check(formula, BE[k]), BF[1:(k - 1)]
     )
     # the new intersection value
-    return A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
-end
-
-# the caller can do something like 
-# serialize_embedding(...; name="n_$(n)_s_$(round(Int,σ_threshold*100))")
-# but, maybe, round is not suitable because 0.999 becomes 100
-# it is better to just manipulate σ_threshold as Int(round(σ_threshold*1000))
-function serialize_embedding(E, F, A, iterations; name::String, outdir="data")
-    mkpath(outdir)
-
-    _fname_embedding = "adv_emb_" * name * ".jls"
-    _fname_formulae = "adv_form_" * name * ".jls"
-    _fname_matrix = "adv_matrix_" * name * ".jls"
-    _fname_iterations = "adv_iterations_" * name * ".jls"
-
-    println("Serializing: $(_fname_embedding)")
-    serialize(joinpath(outdir, _fname_embedding), E)
-
-    println("Serializing: $(_fname_formulae)")
-    serialize(joinpath(outdir, _fname_formulae), F)
-
-    println("Serializing: $(_fname_matrix)")
-    serialize(joinpath(outdir, _fname_matrix), A)
-
-    println("Serializing: $(_fname_iterations)")
-    return serialize(joinpath(outdir, _fname_iterations), iterations)
-end
-
-function _load_checkpoint(system, k, σ_measure, σ_threshold)
-    _common_name = join(
-        [
-            "system_$(system)",
-            "n_$(k)",
-            "smeasure_$(string(σ_measure))",
-            "sthreshold_$(Int(σ_threshold*1000))",
-        ],
-        "_",
-    )
-
-    _folder = joinpath("data", "transformation_base")
-    _fname_embedding = "adv_emb_" * _common_name * ".jls"
-    _fpath_embedding = joinpath(_folder, _fname_embedding)
-
-    _fname_formulae = "adv_form_" * _common_name * ".jls"
-    _fpath_formulae = joinpath(_folder, _fname_formulae)
-
-    _fname_matrix = "adv_matrix_" * _common_name * ".jls"
-    _fpath_matrix = joinpath(_folder, _fname_matrix)
-
-    _fname_iterations = "adv_iterations_" * _common_name * ".jls"
-    _fpath_iterations = joinpath(_folder, _fname_iterations)
-
-    for _name in
-        [_fname_embedding, _fname_formulae, _fname_matrix, _fname_iterations]
-        _file = joinpath("data", "transformation_base", _name)
-
-        if !isfile(_file)
-            println("Non-existing file: $(_file)")
-            println("Error: please, provide a correct parameterization")
-            return -1
-        end
-
-        println("Checking existange for: $_file")
-    end
-
-    return (
-        deserialize(_fpath_embedding),
-        deserialize(_fpath_formulae),
-        deserialize(_fpath_matrix),
-        deserialize(_fpath_iterations),
-    )
+    return A[k, k] = bitset_check(BF[k], BE[k])
 end
 
 """
-Create an embedding matrix as specified in the article ..., algorithm ...
-
-If the kwarg `rich_return=false`, only return a list of generated models.
-Otherwise, return a list of generated models, a list of formulae, a matrix of 
-boolean values representing the satisfiability of each formulae against each 
-model and a list of integers representing the trials necessary to generate 
-each of the `k` models/formulae.
+Algorithm 1 of the paper: `n` models and `n` formulae such that no two rows and no
+two columns of the matrix of truth values (formula i at the root of model j) are
+σ-similar. Returns the models and the formulae.
 """
 function create_adversarial_embedding(
     N::Int, # max number of worlds in a model
@@ -254,9 +211,6 @@ function create_adversarial_embedding(
     rng::AbstractRNG,
     connectives=Vector{Connective}([∧, ∨, →, ¬, ◊, □]),
     ROOT_WORLD::SoleLogics.World{Int}=SoleLogics.World(1),
-    rich_return::Bool=false, # instead of just E, return E, A, F, and iterations
-    save_at_n::Vector{Int}=collect(100:100:1000), # serialize a checkpoint here
-    tryexpandfrom::Int=-1,
 ) where {SimilarityMeasure<:Function}
     # iterations for each model/formula generation;
     # iterations[0] is always 0, and the maximum value is MAX_ITERATIONS
@@ -266,6 +220,13 @@ function create_adversarial_embedding(
     A = zeros(Bool, n, n)
     E = Vector{SoleLogics.KripkeStructure}(undef, n)
     F = Vector{SoleLogics.Formula}(undef, n)
+
+    BE = Vector{BitsetModel}(undef, n)
+    BF = Vector{BitsetFormula}(undef, n)
+    function setmodel!(i, m)
+        (E[i] = m; BE[i] = BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD))
+    end
+    setformula!(i, φ) = (F[i] = φ; BF[i] = BitsetFormula(φ, AP))
 
     # utility for putting a letter or a truth value in formulae leaves;
     # aot stands for "atom or truth"
@@ -315,33 +276,9 @@ function create_adversarial_embedding(
     unique_cols = X -> length(unique(eachcol(X)))
 
     k = 1
-    # this is the default behaviour: start creating a transformation base
-    if tryexpandfrom == -1
-        E[k] = new_model()
-        F[k] = new_formula()
-        A[k, k] = check(LazyCheckAlgorithm(), F[k], E[k], ROOT_WORLD)
-
-        # try to log an already existing transformation base, starting at this size
-    else
-        _canload = _load_checkpoint(
-            system, tryexpandfrom, σ_measure, σ_threshold
-        )
-        # propagate error
-        if _canload == -1
-            return -1
-            # otherwise, it is possible to load everything
-        else
-            E_CHECK, F_CHECK, A_CHECK, iterations_CHECK = _canload
-
-            E[1:size(E_CHECK)[1]] = E_CHECK
-            F[1:size(F_CHECK)[1]] = F_CHECK
-            A[1:size(A_CHECK)[1], 1:size(A_CHECK)[2]] = A_CHECK
-
-            _iterations_checkpoint_length = length(iterations_CHECK)
-            iterations_at_k[1:_iterations_checkpoint_length] = iterations_CHECK
-            k = _iterations_checkpoint_length
-        end
-    end
+    setmodel!(k, new_model())
+    setformula!(k, new_formula())
+    A[k, k] = bitset_check(BF[k], BE[k])
 
     # main cycle
     while k < n
@@ -351,11 +288,12 @@ function create_adversarial_embedding(
 
         # after this assignemnt E[1:(k-1)] are the old models (same for F)
         k += 1
-        E[k] = new_model()
-        F[k] = new_formula()
+        setmodel!(k, new_model())
+        setformula!(k, new_formula())
 
-        eval!(A, E, F, k; ROOT_WORLD=ROOT_WORLD)
+        eval!(A, BE, BF, k)
 
+        # this implements the behaviour of Tight in the pseudocode of AAAI
         redundant_formula_idx, redundant_model_idx = redundant(
             A, σ_measure, σ_threshold, k
         )
@@ -366,28 +304,18 @@ function create_adversarial_embedding(
             isnothing(redundant_model_idx) && isnothing(redundant_formula_idx)
         )
             if !isnothing(redundant_formula_idx)
-                F[redundant_formula_idx] = new_formula()
+                setformula!(redundant_formula_idx, new_formula())
                 A[redundant_formula_idx, 1:k] = map(
-                    model -> check(
-                        LazyCheckAlgorithm(),
-                        F[redundant_formula_idx],
-                        model,
-                        ROOT_WORLD,
-                    ),
-                    E[1:k],
+                    model -> bitset_check(BF[redundant_formula_idx], model),
+                    BE[1:k],
                 )
             end
 
             if !isnothing(redundant_model_idx)
-                E[redundant_model_idx] = new_model()
+                setmodel!(redundant_model_idx, new_model())
                 A[1:k, redundant_model_idx] = map(
-                    formula -> check(
-                        LazyCheckAlgorithm(),
-                        formula,
-                        E[redundant_model_idx],
-                        ROOT_WORLD,
-                    ),
-                    F[1:k],
+                    formula -> bitset_check(formula, BE[redundant_model_idx]),
+                    BF[1:k],
                 )
             end
 
@@ -402,37 +330,11 @@ function create_adversarial_embedding(
             end
         end
 
-        # serialize a checkpoint if necessary
-        if k in save_at_n || k == n
-            println("Serializing...")
-
-            serialize_embedding(
-                E,
-                F,
-                A,
-                iterations_at_k;
-                name=join(
-                    [
-                        "system_$(system)",
-                        "n_$(k)",
-                        "smeasure_$(string(σ_measure))",
-                        "sthreshold_$(Int(σ_threshold*1000))",
-                    ],
-                    "_",
-                ),
-                outdir=joinpath("data", "transformation_base"),
-            )
-        end
-
         # sometimes, the log output is not up to date! this should fix
         flush(stdout)
     end
 
-    if rich_return
-        return E, F, A, iterations_at_k
-    else
-        return E
-    end
+    return E, F
 end
 
 # Driver code
@@ -454,26 +356,17 @@ MAX_ITERATIONS = settings["maxiters"]   # iterations after which you give up
 
 system = settings["system"]             # logical system
 
-tryexpandfrom = settings["tryexpandfrom"]
-
 rng_int = settings["rng"]
 Random.seed!(rng_int)
 rng = Random.GLOBAL_RNG
 
-#! format: off
-E, F, A, iterations = create_adversarial_embedding(
-    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, system,
-
-    # these are exactly what you think
-    rng=rng,
-    ROOT_WORLD=ROOT_WORLD,
-
-    # use this to return multiple arguments
-    rich_return=true,
-
-    # a screenshot of the program is serialized in these runs
-    save_at_n=collect(100:100:n),
-
-    tryexpandfrom=tryexpandfrom
+E, F = create_adversarial_embedding(
+    N, D, H, AP, n, MAX_ITERATIONS, σ_measure, σ_threshold, system; rng=rng, ROOT_WORLD=ROOT_WORLD
 )
-#! format: on
+
+name = "system_$(system)_n_$(n)_smeasure_$(string(σ_measure))_sthreshold_$(Int(σ_threshold*1000))"
+outdir = joinpath("data", "transformation_base")
+mkpath(outdir)
+serialize(joinpath(outdir, "adv_emb_" * name * ".jls"), E)
+serialize(joinpath(outdir, "adv_form_" * name * ".jls"), F)
+println("saved $(outdir)/adv_emb_$(name).jls and adv_form_$(name).jls")

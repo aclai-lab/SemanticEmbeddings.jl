@@ -7,7 +7,7 @@
 # please, see the pseudocode in the article
 
 SIMILARITY_MEASURES=(cosine) # (cosine manhattan euclid hamming jaccard sorensendice bhattacharyya)
-SIMILARITY_THRESHOLDS=(0.6 0.7 0.8 0.9 0.95 0.99)
+SIMILARITY_THRESHOLDS=(0.6 0.7 0.8 0.9 0.92 0.94 0.95 0.96 0.98 0.99)
 
 SYSTEMS=(K K4 T S4)
 

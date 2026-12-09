@@ -1,3 +1,10 @@
+# given a representation base (of a certain logic system, of a certain sigma)
+# consider an alphabet of 5 literals and 10_000 formulae of max height 20 
+# and max modal height 10.
+#
+# Mutate each formula at different depths and compare the similarity w.r.t.
+# the representation base, considering the pre- and post- versions.
+
 using Base.Threads
 using Random
 using Serialization
@@ -8,13 +15,21 @@ using PGFPlotsX
 using SoleLogics
 using SoleReasoners
 
-OUTPUT_DIR = joinpath("results", "similarities")
+OUTPUT_DIR = joinpath("results", "paper")
 mkpath(OUTPUT_DIR)
 
 pgfplotsx()
 
 include(joinpath("utilities", "similarities.jl"))
-include(joinpath("utilities", "lazy_check.jl"))
+include(joinpath("utilities", "bitset_check.jl"))
+
+# the representation base: logic, threshold and number of models (its first ones);
+# from the root of the project:
+#   julia --project=. -t 16 src/perturbations.jl
+# writes results/paper/fig_similarities_boxplot.tex
+const SYSTEM = "K"
+const SIGMA = 0.9
+const SIZE = 1024
 
 rng = Xoshiro(382)
 
@@ -177,9 +192,13 @@ EMB_DIR = joinpath("data", "transformation_base")
 models = deserialize(
     joinpath(
         EMB_DIR,
-        "adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls",
+        "adv_emb_system_$(SYSTEM)_n_1100_smeasure_cosine_similarity_sthreshold_$(Int(round(SIGMA * 1000))).jls",
     ),
-)
+)[1:SIZE]
+
+# the models in the form of the bitset checker (src/utilities/bitset_check.jl)
+bitset_models = [BitsetModel(m, AP; ROOT_WORLD=ROOT_WORLD) for m in models]
+println("$(SYSTEM), σ = $(SIGMA), $(length(models)) models")
 
 for bin_id in eachindex(NBINS)
     println("Starting bin #$(bin_id)")
@@ -190,36 +209,47 @@ for bin_id in eachindex(NBINS)
         f_perturbed = PERTURBED_FORMULAE[bin_id][f_id]
 
         # transform the formula pair in a pair of boolean values
-        b_original = map(
-            m -> check(LazyCheckAlgorithm(), f_original, m, ROOT_WORLD), models
-        )
-        b_perturbed = map(
-            m -> check(LazyCheckAlgorithm(), f_perturbed, m, ROOT_WORLD), models
-        )
+        c_original = BitsetFormula(f_original, AP)
+        c_perturbed = BitsetFormula(f_perturbed, AP)
+
+        stack = Vector{UInt64}(undef, max(c_original.depth, c_perturbed.depth))
+        b_original = [bitset_check(c_original, m, stack) for m in bitset_models]
+        b_perturbed = [
+            bitset_check(c_perturbed, m, stack) for m in bitset_models
+        ]
 
         _similarity = cosine_similarity(b_original, b_perturbed)
 
         PERTURBED_SIMILARITIES[bin_id][f_id] = _similarity
-
-        println("Bin id: $bin_id ; F id: $f_id")
     end
 end
 
-
 p = boxplot(
     PERTURBED_SIMILARITIES;
-    fillcolor = "purple",
-    fillalpha = 0.45,
-    linecolor = "black",
-    outliers = true,
+    fillcolor="purple",
+    fillalpha=0.45,
+    linecolor="black",
+    outliers=true,
     # framestyle = "box",
-    grid = false,
-    legend = false,
-    labels = string.(1:10),
-    xlabel = "Perturbation level",
-    ylabel = "Similarity",
+    grid=false,
+    legend=false,
+    labels=string.(1:10),
+    xticks=(1:10, string.(1:10)),
+    yticks=0:0.25:1,
+    xlabel="Perturbation level",
+    ylabel="Similarity",
+    # the figure is scaled to the 7in text width, about half its size;
+    # large fonts keep the labels close to the size of the caption
+    guidefontsize=17,
+    tickfontsize=14,
+    # wide and fairly low
+    size=(1000, 460),
+    left_margin=2Plots.mm,
+    bottom_margin=2Plots.mm,
+    top_margin=0Plots.mm,
+    right_margin=0Plots.mm,
 )
 
-savefig(p, joinpath(OUTPUT_DIR, "similarity_boxplot.tex"))
-savefig(p, joinpath(OUTPUT_DIR, "similarity_boxplot.png"))
-
+name = "fig_similarities_boxplot"
+savefig(p, joinpath(OUTPUT_DIR, name * ".tex"))
+println("saved $(joinpath(OUTPUT_DIR, name)).tex")

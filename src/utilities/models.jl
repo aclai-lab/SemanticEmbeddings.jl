@@ -53,7 +53,19 @@ end
 
 # see apply_system!
 function _apply_transitivity!(graph::ABSTRACT_GRAPH)
-    return Graphs.transitiveclosure(graph)
+    # true for always adding self-loops
+    # return Graphs.transitiveclosure!(graph, true)
+
+    Graphs.transitiveclosure!(graph, false)
+
+    # we add a self-loop only when v lies on a cycle u->v, v->u (thus u->u)
+    for v in vertices(graph)
+        if any(w -> has_edge(graph, w, v), outneighbors(graph, v))
+            add_edge!(graph, v, v)
+        end
+    end
+
+    return graph
 end
 
 # see apply_system!
@@ -167,8 +179,8 @@ function randmodel(
     # put everything together with random truth assignments
     frame = SoleLogics.SimpleModalFrame(worlds, graph)
     valuation = Dict([
-        w => SoleLogics.TruthDict([f => rand(truthvalues) for f in facts]) for
-        w in frame.worlds
+        w => SoleLogics.TruthDict([f => rand(rng, truthvalues) for f in facts])
+        for w in frame.worlds
     ])
 
     return SoleLogics.KripkeStructure(frame, valuation)

@@ -1,6 +1,6 @@
 # SemanticEmbeddings.jl
 
-Experiments for the submission to AAAI2027.
+Experiments for reproducing the results of "Formula Similarity in Modal Logic: a Semantic Notion (AAAI 2027).
 
 ### Setup
 
@@ -11,155 +11,127 @@ on macOS or Linux systems:
 curl -fsSL https://install.julialang.org | sh
 ```
 
-If running Windows, or in case of any problem, you can follow the 
+If running Windows, or in case of any problem, you can follow the
 [official documentation](https://julialang.org/downloads/).
 
-To ensure that the proper julia version is set, run:
+The repository pins its exact environment in `Manifest.toml` (Julia 1.12.5): the
+serialized files in `data/` can only be read back with the same package versions.
+To ensure that the proper Julia version is set, run:
 
 ```
-juliaup add 1.12
-juliaup default 1.12
+juliaup add 1.12.5
+juliaup default 1.12.5
 ```
 
-Now, open a terminal within this folder and run `julia --project=.` to open the 
-Julia REPL (the interactive command line called `read-eval-print loop` in the 
-jargon). 
+Then, from the root of the project, install the dependencies:
 
-Digit `] instantiate` in the REPL, and press Enter to instantiate the 
-environment; note that inserting the character `]` in the REPL is exactly the
-trigger for entering a special menù and manage the dependencies of the project.
+```
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+```
 
-You can exit the REPL by entering backspace, thus exiting the `]`, and executing
-the command `exit()`.
-
-Another important step is to have `spartacus` (the SAT solver) installed 
-on your machine, in a dedicated folder within this project.
-To do so, run the following from the root folder of the project: 
+You also need to have the modal logic prover `spartacus` installed.
+To install it, you can follow the [official instructions](https://www.ps.uni-saarland.de/spartacus/) or run the following utility from the root folder of the project:
 
 ```bash
 bash src/utilities/installspartacus.sh src/utilities/
 ```
 
 If an error message similar to `make: *** [Makefile:4: spartacus] Error 127`
-appears, it means that the MLton compiler needed to build spartacus is not 
+appears, it means that the MLton compiler needed to build spartacus is not
 installed. You can easily install it with your package manager (apt, pacman,
 homebrew, etc.) or follow the [`official instructions`](https://github.com/mlton/mlton).
 
-We are ready to reproduce the results of the article.
+### Reproducing the paper
 
-### Structure of the Project
+The transformation bases are in the repository (`data/transformation_base`, see
+below), so every table and figure of the paper can be reproduced with one command,
+from the root of the project:
 
-This is the overall structure of the project.
-The scripts in the `src` folder can be used to generate every figure, but we 
-suggest to launch them via the three drivers we provide (see the next section).
+```bash
+bash driver/reproduce_paper.sh
+```
+
+It writes the files that can be directly dropped in the article (via LaTeX's `\input`) into `results/paper`: 
+
+| file in `results/paper` | in the paper |
+|---|---|
+| `table1_errors.tex` | Table 1: errors in $10^4$ trials, bases of $2^7$, $2^9$ and $2^{10}$ models |
+| `table_appendix_errors.tex` | the same for every size from $2^3$ to $2^{10}$ (extended material) |
+| `fig3_errors_sigma_0.9.tex` | Fig. 3: errors against the size of the base with $\sigma = 0.9$ |
+| `fig_appendix_errors.tex` | the same for $\sigma \in \{0.6, 0.7, 0.8, 0.9, 0.95, 0.99\}$ (extended material) |
+| `fig4_race_sigma_0.9.tex` | Fig. 4: hybrid check versus Spartacus |
+| `fig_similarities_boxplot.tex` | Fig. 5: the similarity box plot |
+
+The four steps of the driver can also be run one by one:
+
+```bash
+# 1. the error tables in data/tables, for 18 sizes from 8 to 1024 models
+# (18 jobs of 4 threads in parallel)
+bash driver/make_sat_equiv_ent_tables.sh
+
+# 2. Table 1, Fig. 3 and their versions in the extended material, from the newest tables
+julia --project=. src/figures/errors.jl
+
+# 3. Fig. 4: the race (S4 satisfiability, T equivalence, K4 entailment; 32 models,
+#    sigma 0.9, heights 1 to 30, 10^4 pairs per height), then the figure
+bash driver/race.sh
+julia --project=. src/figures/race_figure.jl
+
+# 4. Fig. 5: the box plot
+#    (K, sigma 0.9, 1024 models)
+julia --project=. -t 16 src/perturbations.jl
+```
+
+### The transformation bases
+
+`data/transformation_base` holds, for every logic (K, K4, T, S4) and threshold
+$\sigma$ (0.6, 0.7, 0.8, 0.9, 0.92, 0.94, 0.95, 0.96, 0.98, 0.99), the models and
+the formulae of the final base of Algorithm 1, with 1100 pairs:
+
+```
+adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_900.jls   # the 1100 Kripke models
+adv_form_system_K_n_1100_smeasure_cosine_similarity_sthreshold_900.jls  # the 1100 formulae
+```
+
+The threshold is written in thousandths (`900` is $\sigma = 0.9$) and each file 
+can be read back with `Serialization.deserialize`. Here, we generate more models
+than necessary ($n=1100$) but, later, we always keep at most the first 1024.
+
+You can optionally regenerate the bases with the following command; we suggest
+at least 20 GB of RAM and 40 cores to run everything in parallel at full speed.
+
+```bash
+bash driver/make_transformation_bases.sh
+```
+
+### Structure of the project
 
 ```
 root
 ├── data
-│   ├── hybrid_check # LaTeX tikzpictures related to Fig. 4
-│   ├── tables # serialized data related to Tab. 1 and 3
-│   └── transformation_base # serialized transformation bases
+│   ├── race_cache # Spartacus's answers and times in the race (not versioned)
+│   ├── tables # serialized error tables (Tab. 1 and Fig. 3, not versioned)
+│   └── transformation_base # the transformation bases (already provided)
 ├── driver
-│   ├── hybrid_check.sh # run to fill logs/hybrid_check 
-│   ├── make_sat_equiv_ent_tables.sh # run to fill data/tables + results/tables
-│   └── make_transformation_bases.sh # run to fill data/transformation_base
-├── logs
-│   ├── hybrid_check # raw dump with execution times of spartacus and our check
-│   └── transformation_base # logs deriving from driver/make_transformation_bases
+│   ├── make_sat_equiv_ent_tables.sh # fills data/tables
+│   ├── make_transformation_bases.sh # fills data/transformation_base
+│   ├── race.sh # fills the three panels of Fig. 4
+│   └── reproduce_paper.sh # every table and figure is saved into results/paper
 ├── results
-│   ├── errors # .png, .pdf and .tex related to Fig. 3 and 5
-│   ├── hybrid_check # tikzpictures for each potential subplot of Fig. 4
-│   ├── similarities # tikpicture for Fig. 6
-│   └── tables # .tex tables as in Tab. 1; can be composed to make Tab. 3
+│   ├── paper # files that can be plugged-in in latex via \input
+│   └── race # contains one CSV per panel for each subplot of Fig. 4
 └── src
     ├── figures
-    │   ├── table_summary_plot.jl # make Fig. 3 and 5; called from driver/make_sat_equiv_ent_tables
-    │   ├── plot_hybrid_check_single.jl # make a single hybrid_check tikzpicture from logs/hybrid_check
-    │   └── sat_equiv_ent_table.jl # make many tables similar to Tab. 1
+    │   ├── errors.jl # Table 1, Fig. 3 and their versions in the appendix
+    │   └── race_figure.jl # Fig. 4
+    ├── race 
+    │   ├── check.jl # Spartacus is called with the frame conditions of each logic
+    │   ├── race.jl # the race of one panel (hybrid check vs Spartacus)
+    │   └── spartacus_timed.jl # a wrapper for parameterizing and timing Spartacus
     ├── utilities
-    │   └── ... # spartacus, similarities, models generation, lazy check implementation
-    ├── hybrid_check.jl # called from driver/hybrid_check
-    ├── make_transformation_base.jl # called from driver/make_transformation_bases
-    ├── perturbations.jl # call this to fill `results/similarities`, obtaining Fig. 6
-    └── similarities_snippet.jl # scratchpad for computing similarities on the fly
+    │   ├── bitset_check.jl # the model checker
+    │   └── ... # Spartacus installer, similarities, models and formulae generation
+    ├── make_transformation_base.jl # Algorithm 1
+    ├── perturbations.jl # Figure 5
+    └── sat_equiv_ent_table.jl # compute the error table on 3 problems of one base 
 ```
-
-### Steps to Reproduce our Results
-
-First, we need to generate a transformation base. 
-
-Since this step is computationally costly, we provide the serialized results 
-in `data/transformation_base`; hence, this step is optional.
-
-In any case, our results can be reproduced by running `bash driver/make_transformation_bases.sh`;
-we suggest doing so with at least 20 gigabytes of free RAM. 
-The execution time on modern commodity hardware ranges between 30 minutes and 
-three hours.
-
-Executing the driver above fills the folder `data/transformation_base` with 
-many binary files shaped as follows:
-
-```
-adv_emb_system_K_n_1100_smeasure_cosine_similarity_sthreshold_990.jls
-```
-
-The filename above means that the `.jls` file can be deserialized to obtain the
-1100 Kripke models associated with the logical system K, the cosine similarity
-measure, and the sigma threshold 0.99.
-
-Other files are generated, starting with `adv_form`, `adv_matrix` and `adv_iterations`;
-they are dumps related to the formulae generated in the process of creating the 
-transformation base, the final boolean matrix and the number of iterations needed
-at each step to insert a new (formula, model) pair.
-
-Now, `bash driver/make_sat_equiv_ent_tables.sh` can be optionally run 
-to fill the `data/tables` folder; we already provide our serialized files.
-
-Apart from the serialized files in `data/tables`, running the driver above fills 
-the `results/tables` folder with a series of LaTeX tables similar to Tab. 1.
-You can manually aggregate them together to compose the table in the appendix.
-
-Now, we can reproduce Fig. 3 and 5 by running `julia --project=. src/figures/table_summary_plot.jl`.
-To do so, we need to isolate the `.jls` files associated with the tables you 
-want to plot, and place them in the `tablenames` collection at the top of the Julia file.
-We already provide a functioning example, leveraging the `.jls` file we obtained
-from the previous step.
-
-Finally, run `julia --project=. src/figures/table_summary_plot.jl` to populate
-`results/errors` with the `.tex` files associated with Fig. 3 (`errors_matrix_sigma_0.6`) 
-and 5 (`errors_matrix`).
-
-At this point, run `bash driver/hybrid_check.sh` to benchmark the performance of
-spartacus model checker against our strategy on various configurations.
-
-Note that this step is computationally intensive, and we already provide the 
-artifacts necessary to continue the tutorial in the `logs/hybrid_check` folder.
-
-The driver tries to execute many parameterizations in parallel, in groups 
-separated by a `wait` directive; the user should adjust the number of 
-parameterizations tested in each group, following the instructions at the top 
-of the driver file.
-
-By default, the following combinations are tested:
-- every system (K, K4, T, S),
-- 10 000 formulae,
-- two sigma values (0.6 and 0.99),
-- the sizes 8, 16, 32, 64 and 128 of the transformation base.
-
-After the computation finishes, you can run 
-`julia --project=. src/figures/plot_hybrid_check_single.jl` to generate every 
-individual tikzpicture of Fig. 4; the system, size, and sigma
-threshold are set in the header of the file, while the three corresponding 
-tikzpictures (1 for each problem) are written in `results/hybrid_check`.
-
-Fig. 6 in the appendix can be generated by simply running
-`julia --project=. -tX src/perturbations.jl`, replacing X with the number of 
-threads to leverage. 
-
-The resulting plot, is saved at `results/similarities/similarity_boxplot.tex`.
-
-### Additional Notes
-
-The generated graphical artifacts are styled slightly differently from the ones
-proposed in the article. Aspects such as size, colors, marks, or the scale on the 
-y-axis are sometimes manually adjusted in the version embedded in the article.
