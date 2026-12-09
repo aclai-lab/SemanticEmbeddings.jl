@@ -73,7 +73,7 @@ struct BitsetFormula
 end
 
 """
-    BitsetFormula(φ, AP)
+    BitsetFormula(φ, AP::AbstractVector{<:Atom})
 
 Compile `φ` (letters in `AP`; connectives ¬ ∧ ∨ → ◊ □; ⊤ and ⊥) into a postfix
 program for `bitset_check`.
@@ -160,19 +160,37 @@ function BitsetFormula(φ, AP::AbstractVector{<:Atom})
 end
 
 """
-    bitset_check(f, m, stack) -> Bool
+    function bitset_check(f::BitsetFormula, m::BitsetModel, stack::Vector{UInt64})::Bool 
 
 Whether the compiled formula `f` holds at the root of the bitset model `m`.
-`stack` is a scratch vector of at least `f.depth` words, reused across calls.
+
+We can see `f` as a postfix program that is run left-to-right on a stack of sets
+of worlds; every set is a 64-bit mask, and the bit `(#w - 1)`-th encodes the
+fact that a subformula of `f` is true on the world `#w`-th world.
+
+Each instruction pushes the mask corresponding to a leaf (a letter) or replaces
+the masks of its operands with the set of the subformula they form (e.g., 
+ψ ϕ ∧ ¬ is replaced with a new ψ' ¬).
+
+The `stack` is implemented as a vector of at least `f.depth` masks, reused 
+across calls to prevent allocating memory.
 """
 function bitset_check(f::BitsetFormula, m::BitsetModel, stack::Vector{UInt64})
+    # the set of all worlds of m
+    # 111111... [64 times] by default, or less if I have less worlds
+    # e.g.: if I have 4 worlds, then (UInt64(1) << 4) - 1 is 0x000...000f
+    # or 0000000000000000000000000000000000000000000000000000000000001111
     full = m.n == 64 ? typemax(UInt64) : (UInt64(1) << m.n) - 1
-    sp = 0
+
+    sp = 0 # a funny stack pointer
+
+    # @inbounds because we already keep track of the bounds within f
     @inbounds for k in eachindex(f.ops)
         op = f.ops[k]
         if op == OP_ATOM
+            # this is the only case in which f.args[k] is not a trivial 0
             sp += 1
-            stack[sp] = m.atoms[f.args[k]]
+            stack[sp] = m.atoms[f.args[k]] # see BitsetFormula constructor
         elseif op == OP_TOP
             sp += 1
             stack[sp] = full
@@ -191,13 +209,17 @@ function bitset_check(f::BitsetFormula, m::BitsetModel, stack::Vector{UInt64})
             sp -= 1
             stack[sp] = (~stack[sp] & full) | stack[sp + 1]
         elseif op == OP_DIA
+            # ◊ψ holds at w when some successor of w satisfies ψ
+            # that is, succ(w) ∩ [ψ] is not empty
             x = stack[sp]
             r = UInt64(0)
             for w in 1:(m.n)
+                # remember that succ is 1-based while masks starts from 0
                 (m.succ[w] & x) != 0 && (r |= UInt64(1) << (w - 1))
             end
             stack[sp] = r
         else # OP_BOX
+            # succ(w) ∩ ¬[ψ] is empty
             x = stack[sp]
             r = UInt64(0)
             for w in 1:(m.n)
@@ -206,6 +228,8 @@ function bitset_check(f::BitsetFormula, m::BitsetModel, stack::Vector{UInt64})
             stack[sp] = r
         end
     end
+
+    # the set of worlds where f holds is the only one left (this is f's root)
     return (stack[1] & UInt64(1)) != 0
 end
 
