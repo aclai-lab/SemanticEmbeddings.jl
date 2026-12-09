@@ -15,7 +15,7 @@ using PGFPlotsX
 using SoleLogics
 using SoleReasoners
 
-OUTPUT_DIR = joinpath("results", "similarities")
+OUTPUT_DIR = joinpath("results", "paper")
 mkpath(OUTPUT_DIR)
 
 pgfplotsx()
@@ -24,12 +24,12 @@ include(joinpath("utilities", "similarities.jl"))
 include(joinpath("utilities", "bitset_check.jl"))
 
 # the representation base: logic, threshold and number of models (its first ones);
-# the defaults are the paper's (K, σ = 0.9, 1024 models):
+# from the root of the project:
 #   julia --project=. -t 16 src/perturbations.jl
-#   SYSTEM=S4 SIGMA=0.6 SIZE=512 julia --project=. -t 16 src/perturbations.jl
-SYSTEM = get(ENV, "SYSTEM", "K")
-SIGMA = parse(Float64, get(ENV, "SIGMA", "0.9"))
-SIZE = parse(Int, get(ENV, "SIZE", "1024"))
+# writes results/paper/fig_similarities_boxplot.{tex,pdf}
+const SYSTEM = "K"
+const SIGMA = 0.9
+const SIZE = 1024
 
 rng = Xoshiro(382)
 
@@ -250,15 +250,7 @@ p = boxplot(
     right_margin=0Plots.mm,
 )
 
-name = "similarity_boxplot_$(SYSTEM)_sigma_$(SIGMA)_size_$(SIZE)"
+name = "fig_similarities_boxplot"
 savefig(p, joinpath(OUTPUT_DIR, name * ".tex"))
-savefig(p, joinpath(OUTPUT_DIR, name * ".png"))
 savefig(p, joinpath(OUTPUT_DIR, name * ".pdf"))
-serialize(joinpath(OUTPUT_DIR, name * ".jls"), PERTURBED_SIMILARITIES)
-mkpath(joinpath("results", "paper"))
-cp(
-    joinpath(OUTPUT_DIR, name * ".tex"),
-    joinpath("results", "paper", "fig_similarities_boxplot.tex");
-    force=true,
-)
-println("saved $(joinpath(OUTPUT_DIR, name)).{tex,png,pdf,jls}")
+println("saved $(joinpath(OUTPUT_DIR, name)).{tex,pdf}")
